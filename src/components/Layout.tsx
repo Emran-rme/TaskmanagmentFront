@@ -24,7 +24,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { RootState, signedOut, api, can, useMutateMutation } from "../store";
+import { RootState, signedIn, signedOut, api, can, useMutateMutation, useSessionUserQuery } from "../store";
 import HeaderMenu from "./HeaderMenu";
 import NotificationListener from "./NotificationListener";
 import NotificationBell from "./NotificationBell";
@@ -53,11 +53,25 @@ export default function Layout() {
     try { return localStorage.getItem("tm-sidebar-collapsed") === "true"; }
     catch { return false; }
   });
-  const user = useSelector((s: RootState) => s.auth.user);
+  const { user, token } = useSelector((s: RootState) => s.auth);
   const dispatch = useDispatch(),
     navigate = useNavigate(),
     location = useLocation();
   const [mutate] = useMutateMutation();
+  const { currentData: sessionUser } = useSessionUserQuery(undefined, {
+    skip: !token || import.meta.env.VITE_USE_MOCK === "true",
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+    pollingInterval: 60000,
+    skipPollingIfUnfocused: true,
+  });
+  useEffect(() => {
+    if (!token || !sessionUser || sessionUser.id !== user?.id ||
+        JSON.stringify(sessionUser) === JSON.stringify(user)) return;
+    dispatch(api.util.resetApiState());
+    dispatch(signedIn({ token, user: sessionUser }));
+    if (sessionUser.contextRequired) navigate("/select-context", { replace: true });
+  }, [dispatch, navigate, sessionUser, token, user]);
   useEffect(() => {
     try { localStorage.setItem("tm-sidebar-collapsed", String(sidebarCollapsed)); } catch { /* Keep the session setting. */ }
   }, [sidebarCollapsed]);

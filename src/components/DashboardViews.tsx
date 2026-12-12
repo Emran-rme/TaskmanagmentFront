@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import WorkspaceOverview from "./WorkspaceOverview";
 import { Card, Badge, Progress, button, secondary } from "./ui";
 import { assignedIds, type Project, type Workspace } from "../lib/types";
-import type { RootState } from "../store";
+import { can, type RootState } from "../store";
 import { fa, iso } from "../lib/jalali";
 export default function DashboardViews({
   workspace: w,
@@ -20,7 +20,7 @@ export default function DashboardViews({
     <SavedDashboard
       key={userId}
       storageKey={`tm-dashboard-view-${userId}`}
-      allowAnalytics={user?.role === "Admin" || user?.role === "Manager"}
+      allowAnalytics={can(user, "dashboard.read")}
       workspace={w}
       project={project}
     />

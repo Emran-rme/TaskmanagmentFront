@@ -5,6 +5,7 @@ import DefinitionPicker from "./DefinitionPicker";
 import { Card, Field, input, button, secondary, ErrorBox } from "./ui";
 import { useMutateMutation, errorText } from "../store";
 export type AssignmentData = {
+  accessDefinitions: import("./PermissionDefinitions").PermissionDefinition[];
   users: { id: number; name: string; username: string; personnelId?: string }[];
   personnel: { id: string; name: string; code: string }[];
   roles: { id: string; name: string }[];

@@ -73,7 +73,7 @@ export default function TaskForm() {
   if (!w) return <Loading />;
   const editing = id ? w.tasks.find((task) => task.id === id) : undefined;
   if (id && !editing) return <ErrorBox message="وظیفه یافت نشد." />;
-  const requestedProjectId = projectId || editing?.projectId;
+  const requestedProjectId = editing ? editing.projectId : projectId;
   const selectedProject = w.projects.find(
     (p) =>
       p.id === requestedProjectId &&
@@ -86,23 +86,23 @@ export default function TaskForm() {
     w.companies.find((c) => can(user, "tasks.write", c)) ||
     "";
   const project = selectedProject || {
-    id: "",
-    name: "بدون پروژه (وظیفه مستقل)",
+    id: editing?.projectId || "",
+    name: editing?.projectId ? "پروژهٔ وظیفه" : "بدون پروژه (وظیفه مستقل)",
     company: taskCompany,
     unit: editing?.unit || "",
-    requestSources: defaultRequestSources,
+    requestSources: editing?.source ? Array.from(new Set([editing.source, ...defaultRequestSources])) : defaultRequestSources,
     supervisorId: undefined,
     managerId: undefined,
   };
   const close = () => navigate(returnTo);
-  if (requestedProjectId && !selectedProject)
+  if (!editing && requestedProjectId && !selectedProject)
     return <ErrorBox message="پروژه یافت نشد یا مجوز ثبت وظیفه ندارید." />;
   if (!can(user, "tasks.write", taskCompany))
     return <ErrorBox message="مجوز ثبت وظیفه ندارید." />;
   if (editing && !canEditTask(user, editing, w))
     return <ErrorBox message="مجوز ویرایش این وظیفه را ندارید." />;
   const mayReassign = editing
-    ? canReassignTask(user, editing, w)
+    ? (!editing.projectId || !!selectedProject) && canReassignTask(user, editing, w)
     : user?.role === "Admin" ||
       manages(user, project.company) ||
       project.managerId === user?.id;
@@ -127,7 +127,7 @@ export default function TaskForm() {
       person.enabled !== false &&
       (person.assignable !== false ||
         (!!editing && assignedIds(editing).includes(person.id))) &&
-      (!project.id ||
+      (!project.id || (!!editing && assignedIds(editing).includes(person.id)) ||
         w.projectMembers?.some(
           (m) => m.projectId === project.id && m.userId === person.id,
         )) &&

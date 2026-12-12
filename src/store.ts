@@ -122,6 +122,7 @@ export const api = createApi({
       query: () => "master",
       providesTags: ["Master"],
     }),
+    sessionUser: b.query<User, void>({ query: () => "auth/me" }),
     contexts: b.query<any, void>({ query: () => "auth/contexts" }),
     trash: b.query<DeletedRecord[], string>({
       query: (entity) => "trash/" + entity,
@@ -214,6 +215,7 @@ export const {
   useTodoListsQuery,
   useMasterQuery,
   useContextsQuery,
+  useSessionUserQuery,
   useTrashQuery,
   useModulesQuery,
   useIntegrationsQuery,

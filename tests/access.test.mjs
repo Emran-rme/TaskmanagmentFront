@@ -1,12 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {canCloseTask,canEditTask,canProject,canManageProject} from "../src/lib/access.ts";
+import { can, manages } from "../src/lib/access.ts";
 const task={id:"task",projectId:"project",company:"C",assigneeId:1,assigneeIds:[1],approverId:2};
 const workspace={projects:[{id:"project",managerId:3,company:"C"}],projectPermissions:{project:["tasks.read","tasks.write","projects.write"]}};
 const user=(id,role="Member")=>({id,role,enabled:true,permissions:["tasks.read","tasks.write","projects.write"],companyPermissions:{C:["tasks.read","tasks.write","projects.write"]},managedCompanies:role==="Manager"?["C"]:[]});
+test("an account awaiting role selection cannot manage a project", () => {
+  const pending = { ...user(3, "Admin"), contextRequired: true };
+  assert.equal(can(pending, "projects.write", "C"), false);
+  assert.equal(manages(pending, "C"), false);
+  assert.equal(canManageProject(pending, workspace.projects[0], workspace), false);
+});
+test("a project write grant also requires company write permission", () => {
+  const manager = { ...user(3), companyPermissions: { C: ["projects.read"] } };
+  assert.equal(canManageProject(manager, workspace.projects[0], workspace), false);
+});
 test("non-admin assignee cannot approve another owner's task; Admin is exempt",()=>{
  for(const role of ["Manager","Member"]){assert.equal(canEditTask(user(1,role),task,workspace),true);assert.equal(canCloseTask(user(1,role),task,workspace),false);}
- assert.equal(canCloseTask(user(1,"Admin"),task,workspace),true);
+ const admin = { ...user(1, "Admin"), permissions: ["system.admin"], companyPermissions: { C: ["system.admin"] } };
+ assert.equal(canCloseTask(admin,task,workspace),true);
+ assert.equal(canCloseTask(user(1,"Admin"),task,workspace),false);
  assert.equal(canCloseTask(user(2),task,workspace),true);
 });
 test("supervisors remain scoped to their own tasks, including standalone tasks",()=>{

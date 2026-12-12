@@ -1,3 +1,4 @@
+import PermissionDefinitions, { type PermissionDefinition } from "../components/PermissionDefinitions";
 import { useSearchParams } from "react-router-dom";
 import CheckboxList from "../components/CheckboxList";
 import OrganizationUnitEditor from "../components/OrganizationUnitEditor";
@@ -28,39 +29,6 @@ const tabs = [
   ["accounts", "کاربران سامانه"],
   ["roles", "نقش‌ها و اختیارات"],
 ];
-const permissions = [
-  "tasks",
-  "projects",
-  "users",
-  "notifications",
-  "settings",
-  "history",
-  "extensions",
-  "files",
-  "reports",
-  "organization",
-].flatMap((m) =>
-  (m === "settings"
-    ? ["read", "write"]
-    : ["read", "write", "delete", "restore"]
-  ).map((a) => m + "." + a),
-);
-const labels: Record<string, string> = {
-  tasks: "وظایف",
-  projects: "پروژه‌ها",
-  users: "کاربران",
-  notifications: "اعلان‌ها",
-  settings: "تنظیمات",
-  history: "تاریخچه",
-  extensions: "تمدید",
-  files: "فایل‌ها",
-  reports: "گزارش‌ها",
-  organization: "شرکت و دپارتمان",
-  read: "مشاهده",
-  write: "ثبت و ویرایش",
-  delete: "حذف",
-  restore: "بازیابی",
-};
 export default function Master() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab") || "units";
@@ -73,6 +41,8 @@ export default function Master() {
   );
   const { data: d, error } = useMasterQuery(undefined, { skip: !admin });
   const [mutate, { isLoading }] = useMutateMutation();
+  const [reportRole, setReportRole] = useState("");
+  const [supervisor, setSupervisor] = useState("");
   const [assignmentCount, setAssignmentCount] = useState(1);
   const [editing, setEditing] = useState<any>(null),
     [open, setOpen] = useState(false),
@@ -86,6 +56,11 @@ export default function Master() {
   const companies = d.units.filter((u: any) =>
     ["شرکت مادر", "شرکت تابعه"].includes(u.type),
   );
+  if (!Array.isArray(d.accessDefinitions) || !Array.isArray(d.roleGrantSelections))
+    return <ErrorBox message="برای ویرایش مجوزها، بک‌اند سامانه باید به نسخهٔ دارای کاتالوگ دسترسی ارتقا یابد." />;
+  const definitions: PermissionDefinition[] = d.accessDefinitions;
+  const selection = d.roleGrantSelections.find((s: { roleId: string }) => s.roleId === editing?.id);
+  const selectedPermissions: string[] = JSON.parse(selection?.keysJson ?? editing?.permissionsJson ?? "[]");
   const rows = tab === "accounts" ? [] : d[tab];
   const deleted =
     d[
@@ -163,6 +138,33 @@ export default function Master() {
         ))}
       </div>
       {message && <ErrorBox message={message} />}
+      {tab === "roles" && <PermissionDefinitions definitions={definitions} />}
+      {tab === "roles" && (
+        <Card title="زیردستان مستقیم هر نقش">
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field label="نقش سرپرست">
+              <select className={input} value={reportRole} onChange={e => { setReportRole(e.target.value); setSupervisor(""); }}>
+                <option value="">انتخاب نقش</option>
+                {d.roles.map((r: { id: string; name: string }) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </Field>
+            <Field label="سرپرست">
+              <select className={input} value={supervisor} onChange={e => setSupervisor(e.target.value)}>
+                <option value="">انتخاب کاربر</option>
+                {d.users.filter((u: { id: number; enabled: boolean }) => u.enabled && d.assignments.some((a: { roleId: string; userId: number }) =>
+                  a.roleId === reportRole && a.userId === u.id)).map((u: { id: number; name: string }) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            </Field>
+            {supervisor && d.users.filter((u: { id: number; enabled: boolean }) => u.enabled && u.id !== Number(supervisor))
+              .map((u: { id: number; name: string }) => <label key={u.id} className="flex items-center gap-2">
+                <input type="checkbox" disabled={isLoading} checked={(d.reportingLines || []).some((l: { roleId: string; supervisorId: number; subordinateId: number }) =>
+                  l.roleId === reportRole && l.supervisorId === Number(supervisor) && l.subordinateId === u.id)}
+                  onChange={e => void action(`master/roles/${reportRole}/supervisors/${supervisor}/reports/${u.id}`, "PUT", { assigned: e.target.checked })} />
+                {u.name}
+              </label>)}
+          </div>
+        </Card>
+      )}
       {tab === "accounts" ? (
         <Users organizationData={d} />
       ) : (
@@ -212,6 +214,7 @@ export default function Master() {
                   let body: any = Object.fromEntries(f);
                   if (tab === "units") body.parentId = body.parentId || null;
                   if (tab === "personnel") {
+                    body.referralLevel = Number(f.get("referralLevel"));
                     body.unitId = body.unitId || null;
                     body.assignments = Array.from(
                       {
@@ -228,6 +231,7 @@ export default function Master() {
                     ).filter((a) => a.company);
                   }
                   if (tab === "roles") {
+                    body.makeProjectManagerDefault = f.has("makeProjectManagerDefault");
                     body.permissions = f.getAll("permissions");
                     body.companies = f.getAll("companies");
                   }
@@ -295,6 +299,11 @@ export default function Master() {
                 {tab === "personnel" && (
                   <>
                     {text("سمت / عنوان شغلی", "position", false)}
+                    <Field label="سطح دریافت ارجاع">
+                      <select name="referralLevel" className={input} defaultValue={editing?.referralLevel || 0}>
+                        {[0,1,2,3,4,5].map(level => <option key={level} value={level}>{level ? "سطح " + level : "تخصیص نیافته"}</option>)}
+                      </select>
+                    </Field>
                     {text("تلفن", "phone", false, "tel")}
                     {text("ایمیل", "email", false, "email")}
                     <Field label="وضعیت همکاری">
@@ -413,6 +422,12 @@ export default function Master() {
                       </select>
                     </Field>
                     {text("شرح اختیارات", "description", false)}
+                    <label className="flex items-center gap-2">
+                      <input name="makeProjectManagerDefault" type="checkbox"
+                        defaultChecked={!!editing && editing.id === d.projectManagerDefault}
+                        disabled={!!editing && editing.id === d.projectManagerDefault} />
+                      نقش پیش‌فرض هنگام انتساب مدیر پروژه
+                    </label>
                     <fieldset className="md:col-span-2">
                       <legend className="mb-3 text-sm font-bold">
                         محدوده شرکتی
@@ -436,18 +451,17 @@ export default function Master() {
                       <legend className="mb-3 text-sm font-bold">مجوزها</legend>
                       <CheckboxList
                         name="permissions"
-                        defaultValues={JSON.parse(
-                          editing?.permissionsJson || "[]",
-                        )}
+                        defaultValues={selectedPermissions}
                         disabled={isLoading}
-                        items={permissions.map((permission) => ({
-                          value: permission,
-                          label: permission
-                            .split(".")
-                            .map((part) => labels[part])
-                            .join(" / "),
+                        items={definitions.filter(p => p.key !== "system.admin").map(p => ({
+                          value: p.key, label: p.label,
                         }))}
                       />
+                      <label className="mt-4 flex items-center gap-2">
+                        <input type="checkbox" name="permissions" value="system.admin" disabled={isLoading}
+                          defaultChecked={selectedPermissions.includes("system.admin")} />
+                        اختیار کامل مدیر سامانه
+                      </label>
                     </fieldset>
                   </>
                 )}

@@ -19,14 +19,14 @@ import { toJalaali } from "jalaali-js";
 export default function Dashboard() {
   const actor = useSelector((s: RootState) => s.auth.user);
   const { data: w, error } = useDashboardQuery(undefined, {
-    skip: actor?.role !== "Admin" && actor?.role !== "Manager",
+    skip: !can(actor, "dashboard.read"),
     pollingInterval: 60000,
     skipPollingIfUnfocused: true,
     refetchOnFocus: true,
   });
   const [projectId, setProjectId] = useState("");
-  if (actor?.role !== "Admin" && actor?.role !== "Manager")
-    return <ErrorBox message="گزارش مدیریتی فقط برای سطوح مدیریت فعال است." />;
+  if (!can(actor, "dashboard.read"))
+    return <ErrorBox message="مجوز مشاهدهٔ داشبورد برای نقش فعال تخصیص نیافته است." />;
   if (error) return <ErrorBox message={errorText(error)} />;
   if (!w) return <Loading />;
   // The API supplies the authorized management scope; the browser only filters the selected project.

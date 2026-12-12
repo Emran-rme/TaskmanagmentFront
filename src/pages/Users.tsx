@@ -34,18 +34,6 @@ import {
   Loading,
   ErrorBox,
 } from "../components/ui";
-const modules = [
-  ["tasks", "وظایف"],
-  ["projects", "پروژه‌ها"],
-  ["notifications", "اعلان‌ها"],
-  ["settings", "تنظیمات"],
-  ["users", "کاربران"],
-  ["history", "تاریخچه"],
-  ["extensions", "تمدیدها"],
-  ["files", "پیوست‌ها"],
-  ["reports", "گزارش‌های پیگیری"],
-  ["organization", "شرکت و دپارتمان"],
-];
 const roleLabels: Record<string, string> = {
   Admin: "مدیر سامانه",
   Manager: "مدیر",
@@ -81,27 +69,13 @@ export default function Users({
     [editing, Edit] = useState<User | null | undefined>(undefined),
     [message, M] = useState(""),
     [role, R] = useState("Member"),
-    [permissions, P] = useState<string[]>([
-      "tasks.read",
-      "tasks.write",
-      "projects.read",
-      "notifications.read",
-      "notifications.write",
-    ]);
+    [permissions, P] = useState<string[]>([]);
   if (error) return <ErrorBox message={errorText(error)} />;
   if (!users) return <Loading />;
   function open(u: User | null) {
     Edit(u);
     R(u?.role || "Member");
-    P(
-      u?.permissions || [
-        "tasks.read",
-        "tasks.write",
-        "projects.read",
-        "notifications.read",
-        "notifications.write",
-      ],
-    );
+    P(u?.permissions || []);
     M("");
   }
   const roleNames = (id: number) =>
@@ -261,22 +235,7 @@ export default function Users({
                 onChange={(e) => {
                   const role = e.target.value;
                   R(role);
-                  P(
-                    role === "Admin"
-                      ? []
-                      : role === "Manager"
-                        ? modules
-                            .filter(([m]) => m !== "users")
-                            .flatMap(([m]) => [m + ".read", m + ".write"])
-                        : [
-                            "tasks.read",
-                            "projects.read",
-                            "notifications.read",
-                            ...(role === "Member"
-                              ? ["tasks.write", "notifications.write"]
-                              : []),
-                          ],
-                  );
+
                 }}
               >
                 {["Admin", "Manager", "Member", "Viewer"].map((r) => (
@@ -314,85 +273,17 @@ export default function Users({
             </label>
             <div className="md:col-span-2">
               <h3 className="mb-3 text-sm font-bold">مجوزهای کاربر</h3>
-              {role === "Admin" ? (
-                <p className="text-xs text-slate-400">
-                  مدیر سیستم به تمام امکانات دسترسی دارد.
-                </p>
-              ) : (
-                <div>
-                  <SelectionToggle
-                    values={modules.flatMap(([module]) =>
-                      (module === "settings"
-                        ? ["read", "write"]
-                        : ["history", "extensions", "files"].includes(module)
-                          ? ["delete", "restore"]
-                          : ["read", "write", "delete", "restore"]
-                      ).map((action) => module + "." + action),
-                    )}
-                    selected={permissions}
-                    onChange={P}
-                    disabled={isLoading}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {modules.map(([module, label]) => (
-                      <div
-                        key={module}
-                        className="space-y-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 p-3"
-                      >
-                        <h4 className="text-xs font-bold">{label}</h4>
-                        <SelectionToggle
-                          label="انتخاب همه این بخش"
-                          values={(module === "settings"
-                            ? ["read", "write"]
-                            : ["history", "extensions", "files"].includes(
-                                  module,
-                                )
-                              ? ["delete", "restore"]
-                              : ["read", "write", "delete", "restore"]
-                          ).map((action) => module + "." + action)}
-                          selected={permissions}
-                          onChange={P}
-                          disabled={isLoading}
-                        />
-                        {(module === "settings"
-                          ? ["read", "write"]
-                          : ["history", "extensions", "files"].includes(module)
-                            ? ["delete", "restore"]
-                            : ["read", "write", "delete", "restore"]
-                        ).map((action) => {
-                          const p = module + "." + action;
-                          return (
-                            <label
-                              key={p}
-                              className="flex items-center gap-2 text-xs"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={permissions.includes(p)}
-                                onChange={(e) =>
-                                  P(
-                                    e.target.checked
-                                      ? [...permissions, p]
-                                      : permissions.filter((x) => x !== p),
-                                  )
-                                }
-                              />
-                              {
-                                {
-                                  read: "مشاهده",
-                                  write: "ایجاد / تغییر",
-                                  delete: "حذف",
-                                  restore: "بازیابی",
-                                }[action]
-                              }
-                            </label>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <SelectionToggle
+                values={(organization?.accessDefinitions ?? []).filter(p => p.operationsJson === null && p.key !== "system.admin").map(p => p.key)}
+                selected={permissions} onChange={P} disabled={isLoading} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(organization?.accessDefinitions ?? []).filter(p => p.operationsJson === null).map(p =>
+                  <label key={p.key} className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={permissions.includes(p.key)} disabled={isLoading}
+                      onChange={e => P(previous => e.target.checked ? [...previous, p.key] : previous.filter(key => key !== p.key))} />
+                    {p.label}
+                  </label>)}
+              </div>
             </div>
             <div className="definition-actions flex gap-2 md:col-span-2">
               <button disabled={isLoading} className={button}>
