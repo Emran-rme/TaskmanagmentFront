@@ -1,3 +1,5 @@
+import {matches} from "../lib/personnel";
+import {PersonnelPanel} from "./Collaboration";
 import PermissionDefinitions, { type PermissionDefinition } from "../components/PermissionDefinitions";
 import { useSearchParams } from "react-router-dom";
 import CheckboxList from "../components/CheckboxList";
@@ -41,6 +43,7 @@ export default function Master() {
   );
   const { data: d, error } = useMasterQuery(undefined, { skip: !admin });
   const [mutate, { isLoading }] = useMutateMutation();
+  const [query,search]=useState("");
   const [reportRole, setReportRole] = useState("");
   const [supervisor, setSupervisor] = useState("");
   const [assignmentCount, setAssignmentCount] = useState(1);
@@ -61,7 +64,7 @@ export default function Master() {
   const definitions: PermissionDefinition[] = d.accessDefinitions;
   const selection = d.roleGrantSelections.find((s: { roleId: string }) => s.roleId === editing?.id);
   const selectedPermissions: string[] = JSON.parse(selection?.keysJson ?? editing?.permissionsJson ?? "[]");
-  const rows = tab === "accounts" ? [] : d[tab];
+  const rows = tab === "accounts" ? [] : tab==="personnel" ? d.personnel.filter((p:any)=>matches(p,query)) : d[tab];
   const deleted =
     d[
       {
@@ -169,6 +172,7 @@ export default function Master() {
         <Users organizationData={d} />
       ) : (
         <>
+          {tab === "personnel" && <PersonnelPanel query={query} onQuery={search} />}
           {tab === "units" && <OrganizationUnitEditor units={d.units} />}
           {open && (
             <DefinitionDialog

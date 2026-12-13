@@ -1,3 +1,4 @@
+import {ShareLink} from "./Collaboration";
 import TaskTree from "../components/TaskTree";
 import TaskWorkflowPanel from "../components/TaskWorkflowPanel";
 import PersonPicker from "../components/PersonPicker";
@@ -130,6 +131,7 @@ export default function TaskDetail() {
                 </span>
               )}
               <div className="flex">
+                <ShareLink key={task.id} kind="tasks" id={task.id}/>
                 {editable && (
                   <Link
                     className="project-icon-action"

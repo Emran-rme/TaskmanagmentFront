@@ -1,3 +1,7 @@
+import { useSelector } from "react-redux";
+import { can, type RootState } from "../store";
+import { notifyError } from "../lib/toasts";
+import { exportChart } from "../lib/ganttExport";
 import { useProjectWorkspace } from "../lib/useProjectWorkspace";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,6 +12,8 @@ export default function Gantt() {
   const { data: w } = useProjectWorkspace(),
     [project, P] = useState(""),
     [scale, S] = useState("week");
+  const { token, user } = useSelector((s: RootState) => s.auth);
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   if (!w) return <Loading />;
   const tasks = w.tasks.filter(
@@ -23,16 +29,19 @@ export default function Gantt() {
     range = max - min;
   const ticks =
     scale === "day"
-      ? Array.from({ length: Math.floor(range / 86400000) + 1 }, (_, i) => min + i * 86400000)
-      : scale === "week"
       ? Array.from(
-          { length: Math.floor(range / (86400000 * 7)) + 1 },
-          (_, i) => min + i * 86400000 * 7,
+          { length: Math.floor(range / 86400000) + 1 },
+          (_, i) => min + i * 86400000,
         )
-      : Array.from(
-          { length: Math.ceil(range / (86400000 * 28)) + 1 },
-          (_, i) => +shiftMonth(new Date(min), i),
-        ).filter((date) => date <= max);
+      : scale === "week"
+        ? Array.from(
+            { length: Math.floor(range / (86400000 * 7)) + 1 },
+            (_, i) => min + i * 86400000 * 7,
+          )
+        : Array.from(
+            { length: Math.ceil(range / (86400000 * 28)) + 1 },
+            (_, i) => +shiftMonth(new Date(min), i),
+          ).filter((date) => date <= max);
   const width = Math.max(900, ticks.length * (scale === "day" ? 88 : 120)),
     row = 68;
   return (
@@ -41,7 +50,52 @@ export default function Gantt() {
         <h1 className="text-xl font-bold text-navy dark:text-sky-50">
           نمودار گانت
         </h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {(["png", "pdf"] as const).map(
+            (format) =>
+              can(user, "gantt." + format) && (
+                <button
+                  key={format}
+                  disabled={busy || !tasks.length}
+                  className="rounded-lg bg-brand px-4 py-2 text-white disabled:opacity-50"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const res = await fetch("/api/gantt/" + format, {
+                        headers: { Authorization: "Bearer " + token },
+                        cache: "no-store",
+                      });
+                      if (!res.ok)
+                        throw new Error("مجوز خروجی یا نشست را بررسی کنید.");
+                      const ids = new Set<string>(await res.json());
+                      if (tasks.some((t) => !ids.has(t.id)))
+                        throw new Error(
+                          "دسترسی وظایف تغییر کرده است. صفحه را تازه کنید.",
+                        );
+                      await exportChart(
+                        format,
+                        tasks,
+                        w.projects.find((p) => p.id === project)?.name ??
+                          (w.projects.length === 1
+                            ? w.projects[0].name
+                            : "تمام پروژه‌ها"),
+                        ticks,
+                        min,
+                        range,
+                      );
+                    } catch (e) {
+                      notifyError(
+                        e instanceof Error ? e.message : "خطا در خروجی",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  خروجی {format.toUpperCase()}
+                </button>
+              ),
+          )}
           <select
             className={input}
             aria-label="پروژه گانت"

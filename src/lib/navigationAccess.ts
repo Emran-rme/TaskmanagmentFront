@@ -12,6 +12,10 @@ export const canViewWorkspace = (user: User | null) =>
 export function canVisit(user: User | null, path: string): boolean {
   if (!user || user.enabled === false) return false;
   if (path === "/") return can(user, "dashboard.read") && canViewWorkspace(user);
+  if (path === "/notes") return can(user,"notes.read");
+  if (path === "/personnel") return can(user,"personnel.search") || can(user,"personnel.metrics");
+  if (path.startsWith("/shared/")) return can(user,"projects.read") || can(user,"tasks.read");
+  if (path === "/meetings") return can(user,"meetings.read");
   if (path === "/inbox") return can(user, "tasks.read");
   if (/^\/dashboard\/?$/.test(path))
     return can(user, "dashboard.read") && canViewWorkspace(user);
@@ -63,6 +67,9 @@ export const firstAllowedPage = (user: User | null) =>
   [
     "/",
     "/inbox",
+    "/meetings",
+    "/notes",
+    "/personnel",
     "/tasks",
     "/projects",
     "/notifications",

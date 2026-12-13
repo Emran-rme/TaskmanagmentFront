@@ -1,3 +1,4 @@
+import {ShareLink} from "./Collaboration";
 import { lazy } from "react";
 import { Link, NavLink, Routes, Route, useParams } from "react-router-dom";
 import { useWorkspaceQuery, canProject, canManageProject, type RootState } from "../store";
@@ -54,6 +55,7 @@ export default function ProjectWorkspace() {
           <ArrowRight size={14} />
           بازگشت به پروژه‌ها
         </Link>
+        <ShareLink key={project.id} kind="projects" id={project.id}/>
         <nav className="overview-tabs" aria-label="نماهای پروژه">
           {tabs
             .filter(

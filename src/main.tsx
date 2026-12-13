@@ -1,3 +1,4 @@
+import {Notes,PersonnelPanel,Shared} from "./pages/Collaboration";
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { Provider, useSelector } from "react-redux";
@@ -31,6 +32,7 @@ const Login = lazy(() => import("./pages/Login")),
   TaskForm = lazy(() => import("./pages/TaskForm")),
   TaskDetail = lazy(() => import("./pages/TaskDetail")),
   Calendar = lazy(() => import("./pages/Calendar")),
+  Meetings = lazy(() => import("./pages/Meetings")),
   Gantt = lazy(() => import("./pages/Gantt")),
   Kanban = lazy(() => import("./pages/Kanban")),
   Notifications = lazy(() => import("./pages/Notifications")),
@@ -81,6 +83,10 @@ function App() {
           <Route path="tasks/:id/edit" element={<TaskForm />} />
           <Route path="tasks/:id" element={<TaskDetail />} />
           <Route path="calendar" element={<Calendar />} />
+          <Route path="shared/:id" element={<Shared />} />
+          <Route path="notes" element={<Notes />} />
+          <Route path="personnel" element={<PersonnelPanel />} />
+          <Route path="meetings" element={<Meetings />} />
           <Route path="gantt" element={<Gantt />} />
           <Route path="kanban" element={<Kanban />} />
           <Route path="notifications" element={<Notifications />} />
