@@ -1,3 +1,4 @@
+import { activeCompany } from "../lib/activeCompany";
 import { safeReturnTo } from "../lib/returnTo";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
@@ -41,6 +42,7 @@ export default function ContextSelect() {
   const role =
     data.roles.find((r: any) => (r.id || "legacy") === selected) ||
     data.roles[0];
+  const selectedCompany = activeCompany(role, company);
   return (
     <div className="mx-auto max-w-lg py-14">
       <Card>
@@ -65,7 +67,7 @@ export default function ContextSelect() {
                 url: "auth/context",
                 body: {
                   roleId: role.id,
-                  company: company || role.companies[0],
+                  company: selectedCompany,
                 },
               }).unwrap();
               dispatch(api.util.resetApiState());
@@ -105,11 +107,11 @@ export default function ContextSelect() {
               disabled={isLoading}
               valueKey="id"
               value={
-                (company || role.companies[0]) === "*"
+                selectedCompany === "*"
                   ? "all-companies"
                   : role.companyTree?.find(
                       (node: any) =>
-                        node.name === (company || role.companies[0]),
+                        node.name === selectedCompany,
                     )?.id || ""
               }
               onChange={(id) =>
