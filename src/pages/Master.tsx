@@ -46,7 +46,6 @@ export default function Master() {
   const [query,search]=useState("");
   const [reportRole, setReportRole] = useState("");
   const [supervisor, setSupervisor] = useState("");
-  const [assignmentCount, setAssignmentCount] = useState(1);
   const [editing, setEditing] = useState<any>(null),
     [open, setOpen] = useState(false),
     [message, setMessage] = useState("");
@@ -116,7 +115,6 @@ export default function Master() {
             className={button}
             onClick={() => {
               setEditing(null);
-              setAssignmentCount(1);
               setMessage("");
               setOpen(true);
             }}
@@ -191,12 +189,10 @@ export default function Master() {
                   busy={isLoading}
                   onSelect={(id) => {
                     setEditing(rows.find((row: any) => row.id === id));
-                    setAssignmentCount(1);
                     setMessage("");
                   }}
                   onCreate={() => {
                     setEditing(null);
-                    setAssignmentCount(1);
                     setMessage("");
                   }}
                   createLabel={
@@ -220,19 +216,6 @@ export default function Master() {
                   if (tab === "personnel") {
                     body.referralLevel = Number(f.get("referralLevel"));
                     body.unitId = body.unitId || null;
-                    body.assignments = Array.from(
-                      {
-                        length: Math.max(
-                          assignmentCount,
-                          JSON.parse(editing?.assignmentsJson || "[]").length,
-                        ),
-                      },
-                      (_, i) => ({
-                        company: f.get(`assignmentCompany${i}`),
-                        unitId: f.get(`assignmentUnit${i}`) || null,
-                        roleId: f.get(`assignmentRole${i}`) || null,
-                      }),
-                    ).filter((a) => a.company);
                   }
                   if (tab === "roles") {
                     body.makeProjectManagerDefault = f.has("makeProjectManagerDefault");
@@ -329,102 +312,11 @@ export default function Master() {
                       valueKey="id"
                       defaultValue={editing?.unitId || ""}
                     />
-                    <div className="space-y-3 md:col-span-2">
-                      <h3 className="font-bold">انتساب‌های سازمانی چندگانه</h3>
-                      {Array.from(
-                        {
-                          length: Math.max(
-                            assignmentCount,
-                            JSON.parse(editing?.assignmentsJson || "[]").length,
-                          ),
-                        },
-                        (_, i) => i,
-                      ).map((i) => {
-                        const a =
-                          JSON.parse(editing?.assignmentsJson || "[]")[i] || {};
-                        return (
-                          <div key={i} className="grid gap-3 sm:grid-cols-3">
-                            <Field label={`شرکت انتساب ${i + 1}`}>
-                              <select
-                                className={input}
-                                name={`assignmentCompany${i}`}
-                                defaultValue={a.Company || ""}
-                              >
-                                <option value="">بدون انتساب</option>
-                                {companies.map((c: any) => (
-                                  <option key={c.id}>{c.name}</option>
-                                ))}
-                              </select>
-                            </Field>
-                            <Field label="واحد">
-                              <select
-                                className={input}
-                                name={`assignmentUnit${i}`}
-                                defaultValue={a.UnitId || ""}
-                              >
-                                <option value="">انتخاب واحد</option>
-                                {d.units.map((u: any) => (
-                                  <option key={u.id} value={u.id}>
-                                    {u.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </Field>
-                            <Field label="نقش سازمانی">
-                              <select
-                                className={input}
-                                name={`assignmentRole${i}`}
-                                defaultValue={a.RoleId || ""}
-                              >
-                                <option value="">انتخاب نقش</option>
-                                {d.roles.map((r: any) => (
-                                  <option key={r.id} value={r.id}>
-                                    {r.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </Field>
-                          </div>
-                        );
-                      })}
-                      <button
-                        type="button"
-                        className={secondary}
-                        onClick={() =>
-                          setAssignmentCount(
-                            Math.max(
-                              assignmentCount,
-                              JSON.parse(editing?.assignmentsJson || "[]")
-                                .length,
-                            ) + 1,
-                          )
-                        }
-                      >
-                        افزودن انتساب سازمانی
-                      </button>
-                    </div>
                   </>
                 )}
                 {tab === "roles" && (
                   <>
-                    <Field label="نوع نقش">
-                      <select
-                        name="baseRole"
-                        className={input}
-                        defaultValue={editing?.baseRole || "Member"}
-                      >
-                        {[
-                          ["Admin", "مدیر سامانه"],
-                          ["Manager", "مدیر پروژه / ارشد"],
-                          ["Member", "عضو تیم"],
-                          ["Viewer", "ناظر"],
-                        ].map(([id, label]) => (
-                          <option key={id} value={id}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                    <input type="hidden" name="baseRole" value={editing?.baseRole||"Member"}/>
                     {text("شرح اختیارات", "description", false)}
                     <label className="flex items-center gap-2">
                       <input name="makeProjectManagerDefault" type="checkbox"
@@ -503,9 +395,9 @@ export default function Master() {
                         className="border-b border-sky-100 dark:border-slate-700"
                       >
                         <td className="p-4">
-                          <strong>{r.name}</strong>
+                          <strong>{r.name}</strong>{tab==="roles"&&d.projectDutyIds?.includes(r.id)&&<small className="mr-2 text-sky-600">ویژه اعضای پروژه</small>}
                           <p className="text-xs text-slate-400">
-                            {r.code || r.baseRole}
+                            {r.code || ""}
                           </p>
                         </td>
                         <td>

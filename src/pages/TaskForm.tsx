@@ -105,7 +105,7 @@ export default function TaskForm() {
     ? (!editing.projectId || !!selectedProject) && canReassignTask(user, editing, w)
     : user?.role === "Admin" ||
       manages(user, project.company) ||
-      project.managerId === user?.id;
+      project.managerId === user?.id || !!w.managedProjectIds?.includes(project.id);
   const organization = w.organization?.length
     ? w.organization
     : w.companies.map((name) => ({
@@ -122,6 +122,10 @@ export default function TaskForm() {
         can(user, "tasks.write", node.name),
     )
     .map((node) => node.id);
+  const duty = (id:number) => {
+    const member=w.projectMembers?.find(m=>m.projectId===project.id && m.userId===id);
+    return member?w.projectDuties?.[member.roleId]:undefined;
+  };
   const assignees = w.users.filter(
     (person) =>
       person.enabled !== false &&
@@ -129,7 +133,7 @@ export default function TaskForm() {
         (!!editing && assignedIds(editing).includes(person.id))) &&
       (!project.id || (!!editing && assignedIds(editing).includes(person.id)) ||
         w.projectMembers?.some(
-          (m) => m.projectId === project.id && m.userId === person.id,
+          (m) => m.projectId === project.id && m.userId === person.id && duty(person.id)!=="DutyReviewer",
         )) &&
       person.companies?.includes(project.company) &&
       (mayReassign ||
@@ -140,7 +144,8 @@ export default function TaskForm() {
   const approvers = w.users.filter(
     (person) =>
       person.enabled !== false &&
-      (!!project.id || person.role === "Manager" || person.role === "Admin") &&
+      (project.id ? (person.id===project.managerId || person.id===project.supervisorId || person.id===editing?.approverId ||
+        ["DutyManager","DutyReviewer"].includes(duty(person.id)??"")) : person.role === "Manager" || person.role === "Admin") &&
       (!editing ||
         user?.role === "Admin" ||
         editing.approverId === user?.id ||

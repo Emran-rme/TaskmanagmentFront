@@ -16,7 +16,7 @@ import UserRoleAssignments, {
   type AssignmentData,
 } from "../components/UserRoleAssignments";
 import { useMasterQuery } from "../store";
-import { SelectionToggle } from "../components/CheckboxList";
+
 import DefinitionDialog from "../components/DefinitionDialog";
 import DefinitionPicker from "../components/DefinitionPicker";
 import { useState } from "react";
@@ -34,12 +34,6 @@ import {
   Loading,
   ErrorBox,
 } from "../components/ui";
-const roleLabels: Record<string, string> = {
-  Admin: "مدیر سامانه",
-  Manager: "مدیر",
-  Member: "عضو تیم",
-  Viewer: "ناظر",
-};
 const normalize = (text: string) =>
   text
     .replace(/ي/g, "ی")
@@ -67,15 +61,11 @@ export default function Users({
   const { data: users, error } = useUsersQuery(),
     [mutate, { isLoading }] = useMutateMutation(),
     [editing, Edit] = useState<User | null | undefined>(undefined),
-    [message, M] = useState(""),
-    [role, R] = useState("Member"),
-    [permissions, P] = useState<string[]>([]);
+    [message, M] = useState("");
   if (error) return <ErrorBox message={errorText(error)} />;
   if (!users) return <Loading />;
   function open(u: User | null) {
     Edit(u);
-    R(u?.role || "Member");
-    P(u?.permissions || []);
     M("");
   }
   const roleNames = (id: number) =>
@@ -94,7 +84,7 @@ export default function Users({
     (user) =>
       (status === "all" || user.enabled === (status === "active")) &&
       (authFilter === "all" || user.authSource === authFilter) &&
-      (roleFilter === "all" || user.role === roleFilter) &&
+      (roleFilter === "all" || organization?.assignments.some(a=>a.userId===user.id&&a.roleId===roleFilter)) &&
       normalize(
         [
           user.name,
@@ -136,10 +126,10 @@ export default function Users({
           type="button"
           className={secondary}
           onClick={() => setAssignmentUserId(user.id)}
-          aria-label={"نقش‌ها و پرونده " + user.name}
+          aria-label={"نقش و جایگاه " + user.name}
         >
           <ShieldCheck size={14} />
-          نقش‌ها و پرونده
+          نقش و جایگاه
         </button>
       )}
       <DeleteButton entity="users" id={user.id} label={user.name} />
@@ -185,8 +175,7 @@ export default function Users({
           busy={isLoading}
         >
           <p className="mb-4 text-xs leading-7 text-slate-500">
-            مشخصات ورود و مجوزهای حساب در این بخش است. برای انتساب نقش سازمانی و
-            پرونده پرسنلی، از «نقش‌ها و پرونده» در فهرست کاربران استفاده کنید.
+            این فرم فقط برای مشخصات ورود است. نقش و جایگاه را از «نقش و جایگاه» و مجوزهای هر نقش را از «نقش‌ها و اختیارات» تنظیم کنید.
           </p>
           {message && <ErrorBox message={message} />}
           <form
@@ -201,9 +190,9 @@ export default function Users({
                   method: editing ? "PUT" : "POST",
                   body: {
                     ...f,
-                    role,
+
                     enabled: f.enabled === "on",
-                    permissions,
+
                   },
                 }).unwrap();
                 Edit(undefined);
@@ -227,24 +216,6 @@ export default function Users({
                 />
               </Field>
             ))}
-            <Field label="نقش پایه حساب">
-              <select
-                name="role"
-                className={input}
-                value={role}
-                onChange={(e) => {
-                  const role = e.target.value;
-                  R(role);
-
-                }}
-              >
-                {["Admin", "Manager", "Member", "Viewer"].map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabels[r] || r}
-                  </option>
-                ))}
-              </select>
-            </Field>
             <Field label="روش احراز هویت">
               <select
                 name="authSource"
@@ -271,20 +242,6 @@ export default function Users({
               />
               حساب فعال
             </label>
-            <div className="md:col-span-2">
-              <h3 className="mb-3 text-sm font-bold">مجوزهای کاربر</h3>
-              <SelectionToggle
-                values={(organization?.accessDefinitions ?? []).filter(p => p.operationsJson === null && p.key !== "system.admin").map(p => p.key)}
-                selected={permissions} onChange={P} disabled={isLoading} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(organization?.accessDefinitions ?? []).filter(p => p.operationsJson === null).map(p =>
-                  <label key={p.key} className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" checked={permissions.includes(p.key)} disabled={isLoading}
-                      onChange={e => P(previous => e.target.checked ? [...previous, p.key] : previous.filter(key => key !== p.key))} />
-                    {p.label}
-                  </label>)}
-              </div>
-            </div>
             <div className="definition-actions flex gap-2 md:col-span-2">
               <button disabled={isLoading} className={button}>
                 {isLoading ? "در حال ذخیره…" : "ذخیره کاربر"}
@@ -373,19 +330,15 @@ export default function Users({
           </select>
           <select
             className={input}
-            aria-label="فیلتر نوع نقش"
+            aria-label="فیلتر نقش"
             value={roleFilter}
             onChange={(event) => {
               setRoleFilter(event.target.value);
               setPage(1);
             }}
           >
-            <option value="all">همه نقش‌های پایه</option>
-            {Object.entries(roleLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            <option value="all">همه نقش‌ها</option>
+            {organization?.roles.filter(r=>!organization.projectDutyIds?.includes(r.id)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <select
             className={input}
@@ -440,9 +393,6 @@ export default function Users({
                     </div>
                   </td>
                   <td>
-                    <span className="users-role">
-                      {roleLabels[user.role] || user.role}
-                    </span>
                     <small className="users-role-detail">
                       {roleNames(user.id)?.join("، ") ||
                         (organization ? "نقش سازمانی تخصیص نیافته" : "")}
@@ -510,9 +460,6 @@ export default function Users({
                 </span>
               </div>
               <div className="users-mobile-meta">
-                <span className="users-role">
-                  {roleLabels[user.role] || user.role}
-                </span>
                 <span>
                   {user.authSource === "ldap" ? "LDAP" : "حساب داخلی"}
                 </span>

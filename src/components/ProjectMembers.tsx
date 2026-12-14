@@ -59,8 +59,8 @@ export default function ProjectMembers({ project }: { project: Project }) {
   return (
     <Card title="اعضا و نقش‌های پروژه">
       <p className="mb-4 text-sm">
-        فقط اعضای تعریف‌شده با مجوز نقش خود به پروژه دسترسی دارند. مسئول وظیفه
-        باید عضو پروژه باشد.
+        برای هر عضو نقش پروژه را تعیین کنید. هر نقش می‌تواند چند عضو داشته باشد.
+        مدیر اصلی برای هماهنگی پروژه حفظ می‌شود. اختیارات هر عضو به مجوزهای نقش سازمانی فعال او هم وابسته است.
       </p>
       {error && <ErrorBox message={error} />}
       {success && (
@@ -144,6 +144,11 @@ export default function ProjectMembers({ project }: { project: Project }) {
           }
         }}
       >
+        <div className="flex flex-wrap gap-3" aria-label="تعداد اعضای هر نقش">
+          {roles.map(r=><span className="rounded-lg bg-sky-50 text-sky-900 px-3 py-1" key={r.id}>
+            {r.name} · {(members.filter(m=>m.userId!==project.managerId&&m.roleId===r.id).length+(w.projectDuties?.[r.id]==="DutyManager"?1:0)).toLocaleString("fa-IR")}
+          </span>)}
+        </div>
         {members.map((member, index) => (
           <div
             key={member.userId}
@@ -174,7 +179,8 @@ export default function ProjectMembers({ project }: { project: Project }) {
                     );
                   }}
                 >
-                  <option value="">انتخاب نقش</option>
+                  <option value="">انتخاب نقش پروژه</option>
+                  {member.roleId&&!roles.some(r=>r.id===member.roleId)&&<option value={member.roleId}>عضویت قبلی · بدون تغییر</option>}
                   {roles.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}

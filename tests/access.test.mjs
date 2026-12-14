@@ -39,3 +39,12 @@ test("project grants and actual project ownership control buttons",()=>{
  assert.equal(canCloseTask(user(2),task,readOnly),false);
  assert.equal(canProject(user(1),"tasks.write","C","project",{...workspace,projectPermissions:{}}),false);
 });
+
+test("delegated managers need both role and project rights",()=>{
+ const actor={...user(1),companyPermissions:{C:["projects.write"]}};
+ const project={id:"p",managerId:2,company:"C"};
+ const w={managedProjectIds:["p"],projectPermissions:{p:["projects.write"]}};
+ assert.equal(canManageProject(actor,project,w),true);
+ assert.equal(canManageProject(actor,project,{...w,managedProjectIds:[]}),false);
+ assert.equal(canManageProject({...actor,companyPermissions:{C:[]}},project,w),false);
+});

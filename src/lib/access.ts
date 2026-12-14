@@ -29,7 +29,7 @@ export const canEditTask = (u: User | null, t: Task, w: Workspace) =>
       u?.id || 0,
     ) ||
     (!!t.projectId &&
-      w.projects.some((p) => p.id === t.projectId && p.managerId === u?.id)));
+      w.projects.some((p) => p.id === t.projectId && (p.managerId === u?.id || !!w.managedProjectIds?.includes(p.id)))));
 export const canCloseTask = (u: User | null, t: Task, w: Workspace) =>
   canProject(u, "tasks.write", t.company, t.projectId, w) &&
   (can(u, "system.admin") || t.approverId === u?.id);
@@ -38,12 +38,12 @@ export const canReassignTask = (u: User | null, t: Task, w: Workspace) =>
   (manages(u, t.company) ||
     t.approverId === u?.id ||
     (!!t.projectId &&
-      w.projects.some((p) => p.id === t.projectId && p.managerId === u?.id)));
+      w.projects.some((p) => p.id === t.projectId && (p.managerId === u?.id || !!w.managedProjectIds?.includes(p.id)))));
 export const canManageProject = (u: User | null, p: Project, w: Workspace) =>
   !!u &&
   u.enabled !== false &&
   !u.contextRequired &&
   (can(u, "system.admin", p.company) ||
-    (p.managerId === u.id &&
+    ((p.managerId === u.id || !!w.managedProjectIds?.includes(p.id)) &&
       can(u, "projects.write", p.company) &&
       !!w.projectPermissions?.[p.id]?.includes("projects.write")));

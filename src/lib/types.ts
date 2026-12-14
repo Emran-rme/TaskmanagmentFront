@@ -126,6 +126,8 @@ export interface Settings {
 export interface Workspace {
   taskCreators?: Record<string, number>;
   projectPermissions?: Record<string, string[]>;
+  managedProjectIds?: string[];
+  projectDuties?: Record<string,string>;
   projectMembers?: { projectId: string; userId: number; roleId: string }[];
   organization?: {
     id: string;
