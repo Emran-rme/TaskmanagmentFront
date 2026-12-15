@@ -158,3 +158,112 @@
     break-after: avoid;
   }
 }
+
+.meet .meet-scroll {
+  overflow: auto;
+  margin: 15px 0;
+}
+.meet table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.meet td,
+.meet th {
+  padding: 10px;
+  border-bottom: 1px solid #dde5f4;
+  min-width: 88px;
+}
+.meet th,
+.meet-month > b {
+  background: #f0f4ff;
+  color: #233676;
+}
+.meet .meet-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: center;
+  gap: 14px;
+}
+.meet-results {
+  max-height: 200px;
+  overflow: auto;
+}
+.meet-results button {
+  display: block;
+  width: 100%;
+  text-align: right;
+}
+.meet [role="alert"] {
+  color: #a01d37;
+}
+.meet summary {
+  cursor: pointer;
+  color: #3938b6;
+}
+.meet-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 720px;
+  gap: 1px;
+  background: #dce4f4;
+}
+.meet-month > b {
+  text-align: center;
+  padding: 8px;
+}
+.meet-month > div {
+  min-height: 105px;
+  padding: 5px;
+  background: white;
+}
+.meet-month .today {
+  box-shadow: inset 0 0 0 2px #3938b6;
+}
+.meet .meet-month button[data-kind] {
+  display: block;
+  width: 100%;
+  text-align: right;
+  padding: 4px 6px;
+  background: #e7eafa;
+  font-size: 12px;
+  line-height: 1.6;
+  border: none;
+  white-space: normal;
+}
+.meet .meet-month button[data-kind="وظیفه"] {
+  background: #d6f4ef;
+  color: #135953;
+}
+.meet .meet-month button[data-kind="پروژه"] {
+  background: #fff1d6;
+  color: #834600;
+}
+@page minutesReport {
+  size: A4 portrait;
+  margin: 16mm;
+}
+@media print {
+  .meeting-print {
+    page: minutesReport;
+    direction: rtl;
+    font-size: 11pt;
+    color: #111;
+  }
+  .meeting-print h1 {
+    text-align: center;
+    border-bottom: 2px solid #142451;
+    font-weight: 800;
+    font-size: 16pt;
+  }
+  .meeting-print .meet-scroll {
+    overflow: visible;
+  }
+  .meeting-print tr {
+    break-inside: avoid;
+  }
+  .meeting-print td,
+  .meeting-print th {
+    border: 1px solid #999;
+  }
+}

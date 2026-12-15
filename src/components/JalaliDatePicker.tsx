@@ -15,16 +15,22 @@ import {
 } from "../lib/jalali";
 export default function JalaliDatePicker({
   name,
+  onChange,
   required = false,
   defaultValue = "",
   label = "انتخاب تاریخ شمسی",
 }: {
   name: string;
+  onChange?: (v: string) => void;
   required?: boolean;
   defaultValue?: string;
   label?: string;
 }) {
-  const [value, setValue] = useState(defaultValue);
+  const [value, update] = useState(defaultValue);
+  function setValue(v: string) {
+    update(v);
+    onChange?.(v);
+  }
   const [cursor, setCursor] = useState(
     defaultValue ? parse(defaultValue) : new Date(),
   );

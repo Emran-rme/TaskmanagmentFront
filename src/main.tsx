@@ -32,6 +32,7 @@ const Login = lazy(() => import("./pages/Login")),
   TaskForm = lazy(() => import("./pages/TaskForm")),
   TaskDetail = lazy(() => import("./pages/TaskDetail")),
   Calendar = lazy(() => import("./pages/Calendar")),
+  PersonalCalendar=lazy(()=>import("./pages/Meetings").then(m=>({default:m.PersonalCalendar}))),
   Meetings = lazy(() => import("./pages/Meetings")),
   Gantt = lazy(() => import("./pages/Gantt")),
   Kanban = lazy(() => import("./pages/Kanban")),
@@ -86,6 +87,7 @@ function App() {
           <Route path="shared/:id" element={<Shared />} />
           <Route path="notes" element={<Notes />} />
           <Route path="personnel" element={<PersonnelPanel />} />
+          <Route path="my-calendar" element={<PersonalCalendar/>}/><Route path="meetings/:reportId/report" element={<Meetings/>}/>
           <Route path="meetings" element={<Meetings />} />
           <Route path="gantt" element={<Gantt />} />
           <Route path="kanban" element={<Kanban />} />

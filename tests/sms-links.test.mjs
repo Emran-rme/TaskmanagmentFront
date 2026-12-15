@@ -21,3 +21,10 @@ test("parameter buttons insert at cursor and replace selection", () => {
  assert.equal(insertSmsParameter("a".repeat(1500), "{url}", 1495, 1500).value.length, 1500);
  assert.throws(() => insertSmsParameter("a".repeat(1500), "{url}", 1500, 1500));
 });
+
+test("Only a valid meeting report path survives sign-in",()=>{
+ const report="/meetings/12345678-1234-1234-1234-123456789abc/report";
+ assert.equal(safeReturnTo(report), report);
+ assert.equal(safeReturnTo(report+"/edit"), "/");
+ assert.equal(safeReturnTo(report+"?next=https://example.com"), "/");
+});

@@ -39,6 +39,7 @@ const nav = [
   ["/", "میز کار", LayoutDashboard, "work"],
   ["/notes", "یادداشت‌ها", ClipboardList, "work"],
   ["/personnel", "پرسنل", Database, "management"],
+  ["/my-calendar", "تقویم", CalendarCheck2, "work"],
   ["/meetings", "جلسات و صورت‌جلسات", CalendarCheck2, "work"],
   ["/inbox", "کارتابل وظایف", ClipboardList, "work"],
   ["/projects", "پروژه‌ها", FolderKanban, "work"],

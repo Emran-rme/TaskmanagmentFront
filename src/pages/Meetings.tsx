@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { createPortal } from "react-dom";
 import { can, type RootState } from "../store";
 import { notifyError } from "../lib/toasts";
@@ -8,6 +8,20 @@ import DatePicker from "../components/JalaliDatePicker";
 import { jalali } from "../lib/jalali";
 import "./meetings.css";
 
+import OrganizationTreeSelect from "../components/OrganizationTreeSelect";
+import { normalize } from "../lib/personnel";
+import { api, useWorkspaceQuery } from "../store";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import {
+  months,
+  weekdays,
+  iso,
+  monthDays,
+  shiftMonth,
+  fa,
+} from "../lib/jalali";
+import { toJalaali } from "jalaali-js";
+type Venue = { title: string; address: string };
 type Item = {
   id: string;
   title: string;
@@ -15,6 +29,8 @@ type Item = {
   minutes: number | null;
 };
 type Draft = {
+  observer?: number | null;
+  guests?: { name: string; mobile: string }[];
   title: string;
   description: string;
   startDay?: string | null;
@@ -52,6 +68,12 @@ type Row = {
   };
 };
 type Data = {
+  tree: { id: string; name: string; type: string; parentId?: string | null }[];
+  venues: Venue[];
+  contacts: Record<
+    number,
+    { name: string; phone: string; position: string; company: string }
+  >;
   items: Row[];
   company: string;
   companies: string[];
@@ -92,8 +114,8 @@ function blank(company: string, ownerId: number): Row {
         mode: "onsite",
         place: "",
         link: "",
-        secretary: null,
-        members: [],
+        secretary: ownerId,
+        members: [ownerId],
         agenda: [],
       },
       minutes: [],
@@ -104,11 +126,16 @@ function blank(company: string, ownerId: number): Row {
 }
 
 export default function Meetings() {
+  const dispatch = useDispatch();
   const { user, token } = useSelector((s: RootState) => s.auth);
   const [data, set] = useState<Data>(),
     [row, open] = useState<Row>(),
     [busy, wait] = useState(false),
     [print, report] = useState<Row>();
+  const { reportId } = useParams(),
+    loc = useLocation(),
+    navigate = useNavigate();
+  const [calendar, toggle] = useState(false);
   const allow = (key: string) => can(user, "meetings." + key);
   const me = user!.id;
   async function request(url: string, body?: unknown) {
@@ -129,6 +156,15 @@ export default function Meetings() {
             ? "اجازه این عملیات را ندارید."
             : "خطا در دریافت اطلاعات جلسه"),
       );
+    const channels = res.headers.get("X-Meeting-Channels");
+    if (channels) {
+      const off = [
+        !channels.includes("sms") && "پیامک",
+        !channels.includes("email") && "ایمیل",
+      ].filter(Boolean);
+      if (off.length)
+        toast.warning("کانال غیرفعال در تنظیمات سامانه · " + off.join(" و "));
+    }
     return val;
   }
   async function run(fn: () => Promise<void>) {
@@ -151,8 +187,19 @@ export default function Meetings() {
   useEffect(() => {
     set(undefined);
     open(undefined);
-    void run(() => load());
-  }, [token, user?.company, user?.activeRoleName]);
+    const q = new URLSearchParams(loc.search);
+    void run(async () => {
+      const shared: Row | undefined = reportId
+        ? await request("/" + reportId + "/report")
+        : undefined;
+      const company = shared?.company || q.get("company");
+      const next: Data = await request(
+        company ? "?company=" + encodeURIComponent(company) : "",
+      );
+      set(next);
+      open(shared || next.items.find((r) => r.id === q.get("meeting")));
+    });
+  }, [token, user?.company, user?.activeRoleName, reportId, loc.search]);
   useEffect(() => {
     if (print) {
       window.print();
@@ -161,8 +208,15 @@ export default function Meetings() {
   }, [print]);
   if (!data)
     return (
-      <button disabled={busy} onClick={() => run(() => load())}>
-        {busy ? "در حال دریافت جلسات…" : "تلاش دوباره"}
+      <button
+        disabled={busy}
+        onClick={() => (reportId ? navigate("/meetings") : run(() => load()))}
+      >
+        {busy
+          ? "در حال دریافت جلسات…"
+          : reportId
+            ? "بازگشت به جلسات"
+            : "تلاش دوباره"}
       </button>
     );
   const people = data.people;
@@ -201,6 +255,8 @@ export default function Meetings() {
         open(saved);
       }
 
+      if (key === "minutes" || publish)
+        dispatch(api.util.invalidateTags(["Workspace", "Detail", "Notices"]));
       set({
         ...data!,
         items: [saved, ...data!.items.filter((m) => m.id !== saved.id)],
@@ -213,37 +269,21 @@ export default function Meetings() {
   const d = row?.doc.draft;
   const edit = allow("draft"),
     agenda = allow("agenda");
-  function save(form: HTMLFormElement, publish: boolean) {
-    const values = new FormData(form);
-    function date(k: string) {
-      const day = values.get(k);
-      return day && values.get(k + "Time")
-        ? day + "T" + values.get(k + "Time") + ":00"
-        : null;
-    }
-    if (
-      edit &&
-      publish &&
-      ["start", "end"].some((k) => !values.get(k) || !values.get(k + "Time"))
-    )
-      return notifyError("تاریخ و ساعت شروع و پایان را مشخص کنید.");
-    if (!edit) return action(agenda ? "agenda" : "", d!.agenda, publish);
-    const draft = {
-      ...d,
-      title: values.get("title"),
-      description: values.get("description"),
-      startDay: values.get("start") || null,
-      endDay: values.get("end") || null,
-      startClock: values.get("startTime")
-        ? values.get("startTime") + ":00"
-        : null,
-      endClock: values.get("endTime") ? values.get("endTime") + ":00" : null,
-      start: date("start"),
-      end: date("end"),
-      secretary: Number(values.get("secretary")) || null,
-      members: values.getAll("members").map(Number),
-    };
-    action("draft", draft, publish);
+  function back() {
+    if (reportId || loc.search) navigate("/meetings");
+    else void run(() => load(data!.company));
+  }
+  function share(m: Row) {
+    void run(async () => {
+      const { path } = await request("/" + m.id + "/share");
+      const url = location.origin + path;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("پیوند گزارش برای اعضای مجاز کپی شد.");
+      } catch {
+        prompt("پیوند گزارش برای اعضای مجاز", url);
+      }
+    });
   }
   const show = (m: Row) => {
     const { draft, signatures, minutes, history } = m.doc;
@@ -251,10 +291,12 @@ export default function Meetings() {
     return (
       <>
         <h2>{draft.title}</h2>
+        <small>شناسه جلسه · {m.id}</small>
+        {draft.observer && <p>ناظر · {name(draft.observer)}</p>}
         <p>{draft.description}</p>
         <p>
           {m.company} · {modes[draft.mode]} · {time(draft.start)} تا{" "}
-          {time(draft.end)}
+          {draft.end?.slice(11, 16)}
         </p>
         <p>دبیر جلسه · {name(draft.secretary)}</p>
         {draft.mode !== "online" && <p>محل · {draft.place}</p>}
@@ -266,15 +308,31 @@ export default function Meetings() {
         <h3>
           اعضا و امضاها ({signatures.length} از {draft.members.length})
         </h3>
-        {draft.members.map((id) => {
-          const s = signatures.find((x) => x.userId === id);
-          return (
-            <p key={id}>
-              {name(id)} ·{" "}
-              {s ? "امضا در " + stamp(s.signedAt) : "در انتظار امضا"}
-            </p>
-          );
-        })}
+        <div className="meet-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>عضو</th>
+                <th>شرکت</th>
+                <th>سمت</th>
+                <th>امضا</th>
+              </tr>
+            </thead>
+            <tbody>
+              {draft.members.map((id) => {
+                const s = signatures.find((x) => x.userId === id);
+                return (
+                  <tr key={id}>
+                    <td>{name(id)}</td>
+                    <td>{m.company}</td>
+                    <td>{data.contacts[id]?.position}</td>
+                    <td>{s ? stamp(s.signedAt) : "در انتظار امضا"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         {agendaOf(draft).map((a, i) => {
           const text = minutes.find((x) => x.agendaId === a.id);
           return (
@@ -303,7 +361,8 @@ export default function Meetings() {
                         {h.approved ? "تأیید" : "پیگیری"} · {h.note}
                       </p>
                     ))}
-                    {!print &&
+                    {!reportId &&
+                      !print &&
                       complete &&
                       !approved &&
                       draft.secretary === me &&
@@ -358,15 +417,19 @@ export default function Meetings() {
           <>
             <header>
               <h2>جلسات و صورت‌جلسات</h2>
-              <select
-                aria-label="شرکت"
-                value={data.company || ""}
-                onChange={(e) => run(() => load(e.target.value))}
+              <CompanyTree data={data} choose={(c) => run(() => load(c))} />
+              <button
+                className={!calendar ? "primary" : ""}
+                onClick={() => toggle(false)}
               >
-                {data.companies.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+                جدول
+              </button>
+              <button
+                className={calendar ? "primary" : ""}
+                onClick={() => toggle(true)}
+              >
+                تقویم جلسات
+              </button>
               {edit && data.company && (
                 <button
                   className="primary"
@@ -382,275 +445,62 @@ export default function Meetings() {
             {!data.items.length && (
               <p>جلسه‌ای در این شرکت برای شما ثبت نشده است.</p>
             )}
-            {data.items.map((m) => (
-              <button
-                className="meeting-line"
-                key={m.id}
-                onClick={() => open(structuredClone(m))}
-              >
-                <b>{m.doc.draft.title || "بدون عنوان"}</b>
-                <span>{time(m.doc.draft.start)}</span>
-                <em>{m.published ? "منتشر شده" : "پیش‌نویس"}</em>
-              </button>
-            ))}
+            {calendar ? (
+              <Month events={meetingEvents(data.items, open)} />
+            ) : (
+              <div className="meet-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>عنوان</th>
+                      <th>زمان جلسه</th>
+                      <th>وضعیت</th>
+                      <th>عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.items.map((m) => (
+                      <tr key={m.id}>
+                        <td>{m.doc.draft.title || "بدون عنوان"}</td>
+                        <td>
+                          {time(m.doc.draft.start)} تا{" "}
+                          {m.doc.draft.end?.slice(11, 16) || "—"}
+                        </td>
+                        <td>{m.published ? "تأیید شده" : "پیش‌نویس"}</td>
+                        <td>
+                          <button onClick={() => open(m)}>مشاهده</button>
+                          {allow("report") && (
+                            <button
+                              disabled={!m.published}
+                              onClick={() =>
+                                navigate("/meetings/" + m.id + "/report")
+                              }
+                            >
+                              گزارش
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         ) : (
           d && (
             <div key={row.id + ":" + row.revision}>
               {!row.published ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    save(
-                      e.currentTarget,
-                      (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                        "value",
-                      ) === "publish",
-                    );
-                  }}
-                >
-                  <header>
-                    <h2>{row.revision ? "ویرایش جلسه" : "ایجاد جلسه"}</h2>
-                    <em>پیش‌نویس</em>
-                  </header>
-                  <fieldset disabled={!edit}>
-                    <label>
-                      عنوان جلسه
-                      <input name="title" defaultValue={d.title} />
-                    </label>
-                    <label>
-                      شرح جلسه
-                      <textarea
-                        rows={3}
-                        name="description"
-                        defaultValue={d.description}
-                      />
-                    </label>
-                    <div className="meeting-grid">
-                      {(["start", "end"] as const).map((k) => (
-                        <div key={k}>
-                          {k === "start" ? "زمان شروع" : "زمان پایان"}
-                          <div className="meeting-time">
-                            <DatePicker
-                              name={k}
-                              defaultValue={
-                                d[k]?.slice(0, 10) ??
-                                (k === "start" ? d.startDay : d.endDay) ??
-                                ""
-                              }
-                            />
-                            <input
-                              aria-label={
-                                "ساعت " + (k === "start" ? "شروع" : "پایان")
-                              }
-                              type="time"
-                              name={k + "Time"}
-                              defaultValue={
-                                d[k]?.slice(11, 16) ??
-                                (k === "start"
-                                  ? d.startClock
-                                  : d.endClock
-                                )?.slice(0, 5) ??
-                                ""
-                              }
-                            />
-                          </div>
-                        </div>
-                      ))}
-                      <div>
-                        شیوه برگزاری
-                        <div className="meeting-time">
-                          {Object.entries(modes).map(([v, t]) => (
-                            <label key={v}>
-                              <input
-                                type="radio"
-                                name="mode"
-                                checked={d.mode === v}
-                                onChange={() => {
-                                  d.mode = v;
-                                  open({ ...row });
-                                }}
-                              />{" "}
-                              {t}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                      <label>
-                        دبیر جلسه
-                        <select
-                          name="secretary"
-                          defaultValue={d.secretary || ""}
-                        >
-                          {options()}
-                        </select>
-                      </label>
-                    </div>
-                    {d.mode !== "online" && (
-                      <label>
-                        محل جلسه
-                        <input
-                          value={d.place}
-                          list="rooms"
-                          onChange={(e) => {
-                            d.place = e.target.value;
-                            open({ ...row });
-                          }}
-                        />
-                        <datalist id="rooms">
-                          {Array.from(
-                            new Set(
-                              data.items
-                                .map((m) => m.doc.draft.place)
-                                .filter(Boolean),
-                            ),
-                          ).map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </datalist>
-                      </label>
-                    )}
-                    {d.mode !== "onsite" && (
-                      <label>
-                        پیوند جلسه
-                        <input
-                          dir="ltr"
-                          value={d.link}
-                          onChange={(e) => {
-                            d.link = e.target.value;
-                            open({ ...row });
-                          }}
-                        />
-                      </label>
-                    )}
-                    <h3>دعوت اعضا</h3>
-                    <div className="meeting-members">
-                      {Object.entries(people).map(([id, n]) => (
-                        <label key={id}>
-                          <input
-                            type="checkbox"
-                            name="members"
-                            value={id}
-                            defaultChecked={d.members.includes(+id)}
-                          />{" "}
-                          {n}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <h3>بندهای دستور جلسه</h3>
-                  <fieldset disabled={!agenda}>
-                    {d.agenda.map((item, i) => {
-                      function change(p: Partial<Item>) {
-                        Object.assign(item, p);
-                        open({ ...row! });
-                      }
-                      function move(offset: number) {
-                        d!.agenda.splice(i, 1);
-                        if (offset) d!.agenda.splice(i + offset, 0, item);
-                        open({ ...row! });
-                      }
-                      return (
-                        <article key={item.id}>
-                          <label>
-                            {i + 1}. عنوان بند
-                            <input
-                              value={item.title}
-                              onChange={(e) =>
-                                change({ title: e.target.value })
-                              }
-                            />
-                          </label>
-                          <div className="meeting-grid">
-                            <label>
-                              مسئول ارائه
-                              <select
-                                value={item.presenter || ""}
-                                onChange={(e) =>
-                                  change({ presenter: +e.target.value || null })
-                                }
-                              >
-                                {options()}
-                              </select>
-                            </label>
-                            <label>
-                              زمان تقریبی (دقیقه)
-                              <input
-                                type="number"
-                                min={1}
-                                max={1440}
-                                value={item.minutes ?? ""}
-                                onChange={(e) =>
-                                  change({ minutes: +e.target.value || null })
-                                }
-                              />
-                            </label>
-                          </div>
-                          {agenda && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={!i}
-                                onClick={() => move(-1)}
-                              >
-                                بالا
-                              </button>
-                              <button
-                                type="button"
-                                disabled={i === d.agenda.length - 1}
-                                onClick={() => move(1)}
-                              >
-                                پایین
-                              </button>
-                              <button type="button" onClick={() => move(0)}>
-                                حذف بند
-                              </button>
-                            </>
-                          )}
-                        </article>
-                      );
-                    })}
-                    {agenda && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          d.agenda.push({
-                            id: crypto.randomUUID(),
-                            title: "",
-                            presenter: null,
-                            minutes: null,
-                          });
-                          open({ ...row });
-                        }}
-                      >
-                        ＋ افزودن بند
-                      </button>
-                    )}
-                  </fieldset>
-                  <aside>
-                    با ذخیره پیش‌نویس، دعوت‌نامه‌ای ارسال نمی‌شود. هنگام انتشار،
-                    دبیر و ارائه‌دهندگان نیز دعوت می‌شوند.
-                  </aside>
-                  {(edit || agenda) && (
-                    <button value="save">ذخیره پیش‌نویس</button>
-                  )}
-                  {allow("publish") && (
-                    <button className="primary" value="publish">
-                      انتشار جلسه
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => run(() => load(data.company))}
-                  >
-                    انصراف
-                  </button>
-                </form>
+                <Editor
+                  {...{ data, row, allow, request, run, action }}
+                  cancel={back}
+                />
               ) : (
                 <>
-                  <button onClick={() => run(() => load(data.company))}>
-                    بازگشت به جلسات
-                  </button>
+                  <button onClick={back}>بازگشت به جلسات</button>
+                  {allow("share") && allow("report") && (
+                    <button onClick={() => share(row)}>اشتراک گزارش</button>
+                  )}
                   {allow("report") && (
                     <button
                       onClick={() =>
@@ -663,7 +513,8 @@ export default function Meetings() {
                     </button>
                   )}
                   {show(row)}
-                  {allow("sign") &&
+                  {!reportId &&
+                    allow("sign") &&
                     d.members.includes(me) &&
                     row.doc.minutes.length > 0 &&
                     !row.doc.signatures.some((s) => s.userId === me) && (
@@ -681,7 +532,8 @@ export default function Meetings() {
                         امضای صورت‌جلسه
                       </button>
                     )}
-                  {!row.doc.signatures.length &&
+                  {!reportId &&
+                    !row.doc.signatures.length &&
                     allow("minutes") &&
                     (row.ownerId === me || d.secretary === me) && (
                       <Minutes
@@ -797,7 +649,814 @@ function Minutes({
           </button>
         </article>
       ))}
-      <button className="primary">ذخیره صورت‌جلسه</button>
+      <button className="primary">ثبت صورت‌جلسه و ایجاد وظایف مصوبات</button>
     </form>
+  );
+}
+
+function CompanyTree({
+  data,
+  choose,
+}: {
+  data: Data;
+  choose: (company: string) => void;
+}) {
+  const nodes = data.tree?.length
+    ? data.tree
+    : data.companies.map((name) => ({ name, id: name, type: "شرکت تابعه" }));
+  return (
+    <OrganizationTreeSelect
+      nodes={nodes}
+      allowedIds={nodes.map((n) => n.id)}
+      label="شرکت"
+      name="company"
+      value={data.company}
+      onChange={(c) => c && choose(c)}
+    />
+  );
+}
+function Finder({
+  label,
+  data,
+  pick,
+  value,
+  exclude = [],
+}: {
+  label: string;
+  data: Data;
+  pick: (id: number) => void;
+  value?: number | null;
+  exclude?: number[];
+}) {
+  const [q, set] = useState("");
+  const results = Object.entries(data.contacts)
+    .filter(
+      ([id, c]) =>
+        !exclude.includes(+id) &&
+        normalize(c.name + " " + c.position).includes(normalize(q)),
+    )
+    .slice(0, 20);
+  return (
+    <div>
+      <b>
+        {label} {value ? data.people[value] : ""}
+      </b>
+      <input
+        type="search"
+        placeholder="جستجو با نام یا سمت"
+        aria-label={label}
+        value={q}
+        onChange={(e) => set(e.target.value)}
+      />
+      {q.trim() && (
+        <div className="meet-results">
+          {results.length
+            ? results.map(([id, c]) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    set("");
+                    pick(+id);
+                  }}
+                >
+                  {c.name} · {c.position} · {c.company}
+                </button>
+              ))
+            : "نتیجه‌ای پیدا نشد"}
+        </div>
+      )}
+    </div>
+  );
+}
+function Editor({
+  row,
+  data,
+  allow,
+  request,
+  run,
+  action,
+  cancel,
+}: {
+  row: Row;
+  data: Data;
+  allow: (key: string) => boolean;
+  request: (url: string, body?: unknown) => Promise<any>;
+  run: (fn: () => Promise<void>) => Promise<void>;
+  action: (key: string, body?: unknown, publish?: boolean) => void;
+  cancel: () => void;
+}) {
+  const [d, set] = useState(row.doc.draft),
+    [dirty, mark] = useState(false);
+  const [day, date] = useState(
+    d.start?.slice(0, 10) ||
+      d.startDay ||
+      d.end?.slice(0, 10) ||
+      d.endDay ||
+      "",
+  );
+  const [from, startAt] = useState(
+      (d.start?.slice(11) || d.startClock || "").slice(0, 5),
+    ),
+    [to, endAt] = useState((d.end?.slice(11) || d.endClock || "").slice(0, 5));
+  const [venue, addVenue] = useState(false),
+    [venues, rooms] = useState(data.venues),
+    [title, room] = useState(""),
+    [address, addr] = useState(""),
+    [company, selectCompany] = useState(data.company);
+  const [guest, changeGuest] = useState({ name: "", mobile: "" });
+  const empty = () =>
+    ({
+      id: crypto.randomUUID(),
+      title: "",
+      presenter: null,
+      minutes: null,
+    }) as Item;
+  const [item, change] = useState<Item>(empty);
+  const edit = allow("draft"),
+    agenda = allow("agenda");
+  function patch(p: Partial<Draft>) {
+    set({ ...d, ...p });
+    mark(true);
+  }
+  const start = day && from ? day + "T" + from + ":00" : null,
+    end = day && to ? day + "T" + to + ":00" : null;
+  const minutes = (v: string) =>
+    Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+  const duration = minutes(to) - minutes(from);
+  const total = d.agenda.reduce((n, a) => n + (a.minutes || 0), 0);
+  const attendees = Array.from(
+    new Set(
+      [
+        ...d.members,
+        d.secretary,
+        d.observer,
+        ...d.agenda.map((x) => x.presenter),
+      ].filter((x): x is number => !!x),
+    ),
+  );
+  const guests = d.guests || [];
+  const available = async (userId: number) => {
+    if (!start || !end || duration <= 0)
+      throw Error("ابتدا تاریخ و ساعت معتبر جلسه را مشخص کنید.");
+    await request("/availability", {
+      company: data.company,
+      meetingId: row.id,
+      start,
+      end,
+      userId,
+    });
+  };
+  function choose(id: number, kind: "secretary" | "observer" | "members") {
+    void run(async () => {
+      await available(id);
+      patch(
+        kind === "members" ? { members: [...d.members, id] } : { [kind]: id },
+      );
+    });
+  }
+  function move(i: number, offset: number) {
+    const a = [...d.agenda];
+    a.splice(i + offset, 0, ...a.splice(i, 1));
+    patch({ agenda: a });
+  }
+  const fmt = (v: Venue) => v.title + " — " + v.address;
+  const places = Array.from(
+    new Set([...venues.map(fmt), d.place].filter(Boolean)),
+  );
+  const overflow = !!(from && to && (duration <= 0 || total > duration));
+  return (
+    <>
+      <header>
+        <h2>{row.revision ? "ویرایش جلسه" : "ایجاد جلسه"}</h2>
+        <em>پیش‌نویس</em>
+        <span>{row.company}</span>
+      </header>
+      <fieldset disabled={!edit}>
+        <label>
+          عنوان جلسه
+          <input
+            value={d.title}
+            onChange={(e) => patch({ title: e.target.value })}
+          />
+        </label>
+        <div className="meet-three">
+          <div>
+            تاریخ جلسه
+            <DatePicker
+              name="day"
+              defaultValue={day}
+              onChange={(v) => {
+                date(v);
+                mark(true);
+              }}
+            />
+          </div>
+          <label>
+            از ساعت
+            <input
+              type="time"
+              value={from}
+              onChange={(e) => {
+                startAt(e.target.value);
+                mark(true);
+              }}
+            />
+          </label>
+          <label>
+            تا ساعت
+            <input
+              type="time"
+              value={to}
+              onChange={(e) => {
+                endAt(e.target.value);
+                mark(true);
+              }}
+            />
+          </label>
+        </div>
+        <label>
+          شرح جلسه
+          <textarea
+            value={d.description}
+            onChange={(e) => patch({ description: e.target.value })}
+          />
+        </label>
+        <div className="meeting-grid">
+          <Finder
+            label="دبیر جلسه"
+            data={data}
+            value={d.secretary}
+            pick={(id) => choose(id, "secretary")}
+          />
+          <div>
+            <Finder
+              label="ناظر جلسه"
+              data={data}
+              value={d.observer}
+              pick={(id) => choose(id, "observer")}
+            />
+            {d.observer && (
+              <button onClick={() => patch({ observer: null })}>
+                حذف ناظر
+              </button>
+            )}
+          </div>
+        </div>
+        <h3>شیوه برگزاری</h3>
+        <div className="meeting-time">
+          {Object.entries(modes).map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="radio"
+                name="mode"
+                checked={d.mode === key}
+                onChange={() => patch({ mode: key })}
+              />{" "}
+              {label}
+            </label>
+          ))}
+        </div>
+        {d.mode !== "online" && (
+          <>
+            <label>
+              محل برگزاری
+              <select
+                value={d.place}
+                onChange={(e) => patch({ place: e.target.value })}
+              >
+                <option value="">انتخاب محل</option>
+                {places.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            {allow("venues") && (
+              <button onClick={() => addVenue(!venue)}>＋ افزودن مکان</button>
+            )}
+            {venue && (
+              <section>
+                <label>
+                  عنوان مکان
+                  <input value={title} onChange={(e) => room(e.target.value)} />
+                </label>
+                شرکت
+                <CompanyTree
+                  data={{ ...data, company }}
+                  choose={selectCompany}
+                />
+                <label>
+                  نشانی
+                  <input
+                    value={address}
+                    onChange={(e) => addr(e.target.value)}
+                  />
+                </label>
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      const v = await request("/venues", {
+                        company,
+                        title,
+                        address,
+                      });
+                      if (company === data.company) {
+                        rooms([...venues, v]);
+                        patch({ place: fmt(v) });
+                      }
+                      toast.success("مکان در " + company + " ثبت شد");
+                      addVenue(false);
+                      room("");
+                      addr("");
+                    })
+                  }
+                >
+                  ثبت مکان
+                </button>
+              </section>
+            )}
+          </>
+        )}
+        {d.mode !== "onsite" && (
+          <label>
+            پیوند جلسه
+            <input
+              dir="ltr"
+              type="url"
+              value={d.link}
+              onChange={(e) => patch({ link: e.target.value })}
+            />
+          </label>
+        )}
+        <h3>مدعوین</h3>
+        <Finder
+          label="افزودن مدعو"
+          data={data}
+          exclude={attendees}
+          pick={(id) => choose(id, "members")}
+        />
+        <div className="meet-scroll">
+          <table>
+            <thead>
+              <tr>
+                {["نام و نام خانوادگی", "شرکت", "سمت", "تلفن", "عضویت"].map(
+                  (t) => (
+                    <th key={t}>{t}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {attendees.map((id) => {
+                const c = data.contacts[id];
+                return (
+                  <tr key={id}>
+                    <td>{data.people[id] || id}</td>
+                    <td>{c?.company}</td>
+                    <td>{c?.position}</td>
+                    <td dir="ltr">{c?.phone}</td>
+                    <td>
+                      {id === d.secretary ? (
+                        "دبیر"
+                      ) : id === d.observer ? (
+                        "ناظر"
+                      ) : d.agenda.some((a) => a.presenter === id) ? (
+                        "ارائه‌دهنده"
+                      ) : (
+                        <button
+                          onClick={() =>
+                            patch({
+                              members: d.members.filter((i) => i !== id),
+                            })
+                          }
+                        >
+                          حذف
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {guests.map((g) => (
+                <tr key={g.mobile}>
+                  <td>{g.name}</td>
+                  <td>بیرون سازمان</td>
+                  <td>—</td>
+                  <td>{g.mobile}</td>
+                  <td>
+                    <button
+                      onClick={() =>
+                        patch({ guests: guests.filter((x) => x !== g) })
+                      }
+                    >
+                      حذف
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {allow("external") && (
+          <details>
+            <summary>＋ مهمان بیرون سازمان</summary>
+            <p>
+              اطلاعات مهمان در پیش‌نویس تا ۷ روز نگهداری می‌شود. پس از تأیید فقط
+              پیامک ارسال می‌شود.
+            </p>
+            <div className="meet-three">
+              <input
+                aria-label="نام مهمان"
+                placeholder="نام و نام خانوادگی"
+                value={guest.name}
+                onChange={(e) =>
+                  changeGuest({ ...guest, name: e.target.value })
+                }
+              />
+              <input
+                placeholder="09xxxxxxxxx"
+                aria-label="موبایل مهمان"
+                dir="ltr"
+                value={guest.mobile}
+                onChange={(e) =>
+                  changeGuest({
+                    ...guest,
+                    mobile: e.target.value.replace(/[۰-۹٠-٩]/g, (c) =>
+                      String(c.charCodeAt(0) % 16),
+                    ),
+                  })
+                }
+              />
+              <button
+                onClick={() => {
+                  if (
+                    !guest.name.trim() ||
+                    !/^09[0-9]{9}$/.test(guest.mobile) ||
+                    guests.some((g) => g.mobile === guest.mobile)
+                  )
+                    return notifyError(
+                      "نام و شماره معتبر و غیرتکراری وارد کنید.",
+                    );
+                  patch({ guests: [...guests, guest] });
+                  changeGuest({ name: "", mobile: "" });
+                }}
+              >
+                افزودن مهمان
+              </button>
+            </div>
+          </details>
+        )}
+      </fieldset>
+      <h3>
+        بندهای دستور جلسه · {total} دقیقه{" "}
+        {from && to && duration > 0 ? "از " + duration : ""}
+      </h3>
+      {overflow && (
+        <p role="alert">
+          ساعت پایان باید بعد از شروع و مدت جلسه حداقل برابر مجموع زمان بندها
+          باشد.
+        </p>
+      )}
+      <div className="meet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>عنوان بند</th>
+              <th>مسئول</th>
+              <th>دقیقه</th>
+              <th>ترتیب و ویرایش</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.agenda.map((a, i) => (
+              <tr key={a.id}>
+                <td>{a.title}</td>
+                <td>{a.presenter && data.people[a.presenter]}</td>
+                <td>{a.minutes}</td>
+                <td>
+                  {agenda && (
+                    <>
+                      <button disabled={!i} onClick={() => move(i, -1)}>
+                        ↑
+                      </button>
+                      <button
+                        disabled={i === d.agenda.length - 1}
+                        onClick={() => move(i, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button onClick={() => change(a)}>ویرایش</button>
+                      <button
+                        onClick={() => {
+                          patch({ agenda: d.agenda.filter((x) => x !== a) });
+                          if (item.id === a.id) change(empty());
+                        }}
+                      >
+                        حذف
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {agenda && (
+        <section>
+          <div className="meet-three">
+            <label>
+              عنوان بند
+              <input
+                value={item.title}
+                onChange={(e) => change({ ...item, title: e.target.value })}
+              />
+            </label>
+            <Finder
+              label="مسئول ارائه"
+              data={data}
+              pick={(id) => change({ ...item, presenter: id })}
+              value={item.presenter}
+            />
+            <label>
+              زمان تقریبی (دقیقه)
+              <input
+                type="number"
+                min="1"
+                value={item.minutes || ""}
+                onChange={(e) => change({ ...item, minutes: +e.target.value })}
+              />
+            </label>
+          </div>
+          <button
+            onClick={() =>
+              run(async () => {
+                if (
+                  !item.title.trim() ||
+                  !item.presenter ||
+                  !item.minutes ||
+                  item.minutes < 1 ||
+                  !Number.isInteger(item.minutes)
+                )
+                  throw Error("عنوان، مسئول و زمان بند را مشخص کنید.");
+                const old = d.agenda.find((a) => a.id === item.id);
+                if (
+                  !from ||
+                  !to ||
+                  total - (old?.minutes || 0) + item.minutes > duration
+                )
+                  throw Error(
+                    "زمان بند از ظرفیت جلسه بیشتر است یا ساعت تعیین نشده است.",
+                  );
+                await available(item.presenter);
+                patch({
+                  agenda: old
+                    ? d.agenda.map((a) => (a === old ? item : a))
+                    : [...d.agenda, item],
+                });
+                change(empty());
+              })
+            }
+          >
+            {d.agenda.some((a) => a.id === item.id)
+              ? "ثبت ویرایش"
+              : "＋ افزودن بند"}
+          </button>
+        </section>
+      )}
+      <aside>
+        ذخیره پیش‌نویس دعوتی ارسال نمی‌کند. برای تأیید ابتدا تغییرات را ذخیره
+        کنید.
+      </aside>
+      {(edit || agenda) && (
+        <button
+          disabled={overflow}
+          onClick={() =>
+            edit
+              ? action("draft", {
+                  ...d,
+                  start,
+                  end,
+                  startDay: day || null,
+                  endDay: null,
+                  startClock: from ? from + ":00" : null,
+                  endClock: to ? to + ":00" : null,
+                })
+              : action("agenda", d.agenda)
+          }
+        >
+          ذخیره پیش‌نویس
+        </button>
+      )}
+      {allow("publish") && (
+        <button
+          className="primary"
+          disabled={!row.revision || dirty}
+          onClick={() =>
+            confirm("جلسه تأیید و دعوت‌ها ارسال شوند؟") && action("", {}, true)
+          }
+        >
+          تأیید و ارسال دعوت
+        </button>
+      )}
+      <button onClick={cancel}>بازگشت</button>
+    </>
+  );
+}
+type Entry = {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  kind: string;
+  visit: () => void;
+};
+function meetingEvents(rows: Row[], visit: (r: Row) => void): Entry[] {
+  return rows
+    .filter((r) => r.doc.draft.start)
+    .map((r) => {
+      const d = r.doc.draft;
+      return {
+        id: r.id,
+        title:
+          (r.published ? "" : "پیش‌نویس · ") +
+          d.start!.slice(11, 16) +
+          " " +
+          d.title,
+        start: d.start!.slice(0, 10),
+        end: (d.end || d.start!).slice(0, 10),
+        kind: "جلسه",
+        visit: () => visit(r),
+      };
+    });
+}
+function Month({ events }: { events: Entry[] }) {
+  const [day, set] = useState(() => new Date());
+  const j = toJalaali(day),
+    days = monthDays(day);
+  return (
+    <>
+      <header>
+        <button onClick={() => set(shiftMonth(day, -1))}>ماه قبل</button>
+        <b>
+          {months[j.jm - 1]} {fa(j.jy)}
+        </b>
+        <button onClick={() => set(shiftMonth(day, 1))}>ماه بعد</button>
+        <button onClick={() => set(new Date())}>امروز</button>
+      </header>
+      <div className="meet-scroll">
+        <div className="meet-month">
+          {weekdays.map((w) => (
+            <b key={w}>{w}</b>
+          ))}
+          {days.map((d, i) => {
+            const key = iso(d);
+            return (
+              <div
+                key={key}
+                className={key === iso(new Date()) ? "today" : ""}
+                style={
+                  i === 0
+                    ? { gridColumnStart: 1 + ((d.getDay() + 1) % 7) }
+                    : undefined
+                }
+              >
+                <b>{fa(i + 1)}</b>
+                {events
+                  .filter((e) => e.start <= key && key <= e.end)
+                  .sort((a, b) => a.title.localeCompare(b.title))
+                  .map((e) => (
+                    <button
+                      key={e.kind + e.id}
+                      data-kind={e.kind}
+                      onClick={e.visit}
+                    >
+                      {e.kind} · {e.title}
+                    </button>
+                  ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
+export function PersonalCalendar() {
+  const { user, token } = useSelector((s: RootState) => s.auth),
+    nav = useNavigate();
+  const [filter, choose] = useState("همه"),
+    [rows, set] = useState<
+      {
+        id: string;
+        title: string;
+        published: boolean;
+        company: string;
+        start: string;
+        end: string | null;
+      }[]
+    >([]),
+    [error, fail] = useState(false);
+  const tasks = can(user, "tasks.read"),
+    projects = can(user, "projects.read"),
+    meetings = can(user, "meetings.read"),
+    me = user!.id;
+  const { currentData: w, isError } = useWorkspaceQuery(undefined, {
+    skip: !tasks && !projects,
+    refetchOnMountOrArgChange: true,
+  });
+  useEffect(() => {
+    const c = new AbortController();
+    set([]);
+    fail(false);
+    if (meetings)
+      void fetch("/api/meetings/calendar", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        signal: c.signal,
+      })
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((items) => {
+          if (!c.signal.aborted) set(items);
+        })
+        .catch(() => {
+          if (!c.signal.aborted) fail(true);
+        });
+    return () => c.abort();
+  }, [meetings, token, user?.company, user?.activeRoleName]);
+  const events: Entry[] = meetings
+    ? rows.map((r) => ({
+        id: r.id,
+        title:
+          (r.published ? "" : "پیش‌نویس · ") +
+          r.start.slice(11, 16) +
+          " " +
+          r.title,
+        start: r.start.slice(0, 10),
+        end: (r.end || r.start).slice(0, 10),
+        kind: "جلسه",
+        visit: () =>
+          nav(
+            "/meetings?company=" +
+              encodeURIComponent(r.company) +
+              "&meeting=" +
+              r.id,
+          ),
+      }))
+    : [];
+  const assigned = new Set<string>();
+  if (tasks)
+    for (const t of w?.tasks || [])
+      if (
+        (t.assigneeIds?.length ? t.assigneeIds : [t.assigneeId]).includes(me)
+      ) {
+        if (t.projectId) assigned.add(t.projectId);
+        events.push({
+          id: t.id,
+          title: t.title,
+          start: t.start,
+          end: t.due,
+          kind: "وظیفه",
+          visit: () => nav("/tasks/" + t.id),
+        });
+      }
+  if (projects)
+    for (const p of w?.projects || [])
+      if (
+        [p.managerId, p.requesterId, p.supervisorId].includes(me) ||
+        assigned.has(p.id) ||
+        w?.managedProjectIds?.includes(p.id) ||
+        w?.projectMembers?.some((m) => m.projectId === p.id && m.userId === me)
+      )
+        events.push({
+          id: p.id,
+          title: p.name,
+          start: p.start,
+          end: p.end,
+          kind: "پروژه",
+          visit: () => nav("/projects/" + p.id),
+        });
+  return (
+    <div className="meet">
+      <h2>تقویم شخصی</h2>
+      {["همه", meetings && "جلسه", projects && "پروژه", tasks && "وظیفه"].map(
+        (x) =>
+          x && (
+            <button
+              key={x}
+              className={filter === x ? "primary" : ""}
+              onClick={() => choose(x)}
+            >
+              {x}
+            </button>
+          ),
+      )}
+      {(error || isError) && <p role="alert">بخشی از رویدادها دریافت نشد.</p>}
+      <Month
+        events={events.filter((e) => filter === "همه" || e.kind === filter)}
+      />
+    </div>
   );
 }

@@ -15,6 +15,8 @@ export function canVisit(user: User | null, path: string): boolean {
   if (path === "/notes") return can(user,"notes.read");
   if (path === "/personnel") return can(user,"personnel.search") || can(user,"personnel.metrics");
   if (path.startsWith("/shared/")) return can(user,"projects.read") || can(user,"tasks.read");
+  if(path==="/my-calendar") return ["meetings.read","tasks.read","projects.read"].some(p=>can(user,p));
+  if(path.startsWith("/meetings/"))return can(user,"meetings.report")&&can(user,"meetings.read");
   if (path === "/meetings") return can(user,"meetings.read");
   if (path === "/inbox") return can(user, "tasks.read");
   if (/^\/dashboard\/?$/.test(path))
