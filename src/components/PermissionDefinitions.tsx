@@ -1,5 +1,5 @@
 import { useState } from "react";
-import CheckboxList from "./CheckboxList";
+import GrantSwitches from "./GrantSwitches";
 import { Card, Field, input, button, ErrorBox } from "./ui";
 import { useMutateMutation, errorText } from "../store";
 
@@ -41,7 +41,7 @@ export default function PermissionDefinitions({ definitions }: { definitions: Pe
       <Field label="نام مجوز">
         <input className={input} name="label" required maxLength={120} defaultValue={current?.label} />
       </Field>
-      <CheckboxList name="operations" items={items} disabled={isLoading}
+      <GrantSwitches name="operations" items={items} disabled={isLoading}
         defaultValues={JSON.parse(current?.operationsJson ?? "[]")} />
       <button className={button} disabled={isLoading}>ذخیره مجوز</button>
       {error && <ErrorBox message={errorText(error)} />}

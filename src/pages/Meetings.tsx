@@ -1,4 +1,17 @@
-import { useEffect, useState } from "react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  Users,
+  FileText,
+  CalendarDays,
+  List,
+  Search,
+  Plus,
+  RefreshCw,
+  CalendarRange,
+} from "lucide-react";
+import Modal from "../components/Modal";
+import { useEffect, useState, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { createPortal } from "react-dom";
 import { can, type RootState } from "../store";
@@ -11,7 +24,12 @@ import "./meetings.css";
 import OrganizationTreeSelect from "../components/OrganizationTreeSelect";
 import { normalize } from "../lib/personnel";
 import { api, useWorkspaceQuery } from "../store";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import {
+  useSearchParams,
+  useParams,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import {
   months,
   weekdays,
@@ -132,6 +150,10 @@ export default function Meetings() {
     [row, open] = useState<Row>(),
     [busy, wait] = useState(false),
     [print, report] = useState<Row>();
+  const changed = useRef(false);
+  const [message, tell] = useState("");
+  const [problem, warn] = useState("");
+  const [query, search] = useState("");
   const { reportId } = useParams(),
     loc = useLocation(),
     navigate = useNavigate();
@@ -163,16 +185,19 @@ export default function Meetings() {
         !channels.includes("email") && "ایمیل",
       ].filter(Boolean);
       if (off.length)
-        toast.warning("کانال غیرفعال در تنظیمات سامانه · " + off.join(" و "));
+        warn("کانال غیرفعال در تنظیمات سامانه · " + off.join(" و "));
     }
     return val;
   }
   async function run(fn: () => Promise<void>) {
+    warn("");
+    tell("");
     wait(true);
     try {
       await fn();
     } catch (err) {
-      notifyError((err as Error).message);
+      if (row && !reportId) warn((err as Error).message);
+      else notifyError((err as Error).message);
     } finally {
       wait(false);
     }
@@ -220,6 +245,18 @@ export default function Meetings() {
       </button>
     );
   const people = data.people;
+  const results = data.items.filter(({ doc: { draft: d } }) =>
+    normalize(
+      [
+        d.title,
+        d.description,
+        d.place,
+        d.secretary && people[d.secretary],
+        ...d.members.map((i) => people[i]),
+      ].join(" "),
+    ).includes(normalize(query)),
+  );
+
   const name = (id: number | null) => (id ? people[id] || "کاربر " + id : "—");
   const options = (ids = Object.keys(people).map(Number)) => (
     <>
@@ -261,17 +298,22 @@ export default function Meetings() {
         ...data!,
         items: [saved, ...data!.items.filter((m) => m.id !== saved.id)],
       });
-      toast.success(
-        publish ? "جلسه منتشر و دعوت‌ها ثبت شد." : "تغییرات ثبت شد.",
-      );
+      changed.current = false;
+      tell(publish ? "جلسه منتشر و دعوت‌ها ثبت شد." : "تغییرات ثبت شد.");
     });
   }
   const d = row?.doc.draft;
   const edit = allow("draft"),
     agenda = allow("agenda");
   function back() {
-    if (reportId || loc.search) navigate("/meetings");
-    else void run(() => load(data!.company));
+    if (changed.current && !confirm("تغییرات ذخیره نشده است. پنجره بسته شود؟"))
+      return;
+    changed.current = false;
+    tell("");
+    warn("");
+    if (loc.state?.fromCalendar) navigate(-1);
+    else if (reportId || loc.search) navigate("/meetings");
+    else open(undefined);
   }
   function share(m: Row) {
     void run(async () => {
@@ -279,7 +321,8 @@ export default function Meetings() {
       const url = location.origin + path;
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("پیوند گزارش برای اعضای مجاز کپی شد.");
+        if (reportId) toast.success("پیوند گزارش برای اعضای مجاز کپی شد.");
+        else tell("پیوند گزارش برای اعضای مجاز کپی شد.");
       } catch {
         prompt("پیوند گزارش برای اعضای مجاز", url);
       }
@@ -324,7 +367,7 @@ export default function Meetings() {
                 return (
                   <tr key={id}>
                     <td>{name(id)}</td>
-                    <td>{m.company}</td>
+                    <td>{data.contacts[id]?.company || m.company}</td>
                     <td>{data.contacts[id]?.position}</td>
                     <td>{s ? stamp(s.signedAt) : "در انتظار امضا"}</td>
                   </tr>
@@ -413,60 +456,123 @@ export default function Meetings() {
           document.body,
         )}
       <fieldset disabled={busy}>
-        {!row ? (
+        {!reportId && (
           <>
-            <header>
-              <h2>جلسات و صورت‌جلسات</h2>
-              <CompanyTree data={data} choose={(c) => run(() => load(c))} />
-              <button
-                className={!calendar ? "primary" : ""}
-                onClick={() => toggle(false)}
-              >
-                جدول
-              </button>
-              <button
-                className={calendar ? "primary" : ""}
-                onClick={() => toggle(true)}
-              >
-                تقویم جلسات
-              </button>
+            <header className="meeting-top">
+              <div>
+                <h2>جلسات و صورت‌جلسات</h2>
+                <small>
+                  {data.items.length.toLocaleString("fa-IR")} جلسه ·{" "}
+                  {data.items
+                    .filter((m) => !m.published)
+                    .length.toLocaleString("fa-IR")}{" "}
+                  پیش‌نویس
+                </small>
+              </div>
               {edit && data.company && (
                 <button
                   className="primary"
                   onClick={() => open(blank(data.company, me))}
                 >
-                  ایجاد جلسه
+                  <Plus size={16} />
+                  جلسه جدید
                 </button>
               )}
-              <button onClick={() => run(() => load(data.company))}>
-                به‌روزرسانی
-              </button>
             </header>
-            {!data.items.length && (
-              <p>جلسه‌ای در این شرکت برای شما ثبت نشده است.</p>
-            )}
+            <div className="meeting-bar">
+              <div>
+                <CompanyTree
+                  data={data}
+                  choose={(c) => {
+                    search("");
+                    void run(() => load(c));
+                  }}
+                />
+              </div>
+              <div className="meeting-query">
+                <Search size={17} />
+                <input
+                  aria-label="جستجوی جلسه"
+                  type="search"
+                  placeholder="جستجوی عنوان، نام عضو یا مکان"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </div>
+              <div
+                className="meeting-view"
+                role="group"
+                aria-label="نمای جلسات"
+              >
+                <button aria-pressed={!calendar} onClick={() => toggle(false)}>
+                  <List size={16} />
+                  جدول
+                </button>
+                <button aria-pressed={calendar} onClick={() => toggle(true)}>
+                  <CalendarDays size={16} />
+                  تقویم
+                </button>
+              </div>
+              <button
+                title="به‌روزرسانی"
+                aria-label="به‌روزرسانی"
+                onClick={() => run(() => load(data.company))}
+              >
+                <RefreshCw size={15} />
+              </button>
+            </div>
             {calendar ? (
-              <Month events={meetingEvents(data.items, open)} />
+              <Month events={meetingEvents(results, open)} />
+            ) : !results.length ? (
+              <div className="meeting-empty">
+                <CalendarRange size={34} />
+                <p>
+                  {query
+                    ? "جلسه‌ای با این مشخصات پیدا نشد."
+                    : "در این شرکت هنوز جلسه‌ای برای شما ثبت نشده است."}
+                </p>
+                {query && (
+                  <button onClick={() => search("")}>پاک کردن جستجو</button>
+                )}
+              </div>
             ) : (
               <div className="meet-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>عنوان</th>
+                      <th>عنوان و دبیر</th>
                       <th>زمان جلسه</th>
                       <th>وضعیت</th>
                       <th>عملیات</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.items.map((m) => (
+                    {results.map((m) => (
                       <tr key={m.id}>
-                        <td>{m.doc.draft.title || "بدون عنوان"}</td>
+                        <td>
+                          <b>{m.doc.draft.title || "بدون عنوان"}</b>
+                          <br />
+                          <small>
+                            {m.doc.draft.secretary
+                              ? people[m.doc.draft.secretary]
+                              : ""}
+                          </small>
+                        </td>
                         <td>
                           {time(m.doc.draft.start)} تا{" "}
                           {m.doc.draft.end?.slice(11, 16) || "—"}
                         </td>
-                        <td>{m.published ? "تأیید شده" : "پیش‌نویس"}</td>
+                        <td>
+                          <span
+                            className={
+                              m.published
+                                ? "meeting-state live"
+                                : "meeting-state"
+                            }
+                          >
+                            {m.published ? "تأیید شده" : "پیش‌نویس"}
+                          </span>
+                        </td>
                         <td>
                           <button onClick={() => open(m)}>مشاهده</button>
                           {allow("report") && (
@@ -487,17 +593,45 @@ export default function Meetings() {
               </div>
             )}
           </>
-        ) : (
-          d && (
-            <div key={row.id + ":" + row.revision}>
+        )}
+        {row && d && (
+          <MeetingWindow
+            standalone={!!reportId}
+            busy={busy}
+            back={back}
+            title={
+              row.published
+                ? "صورت‌جلسه"
+                : row.revision
+                  ? "ویرایش جلسه"
+                  : "ایجاد جلسه"
+            }
+          >
+            <div className="meet-feedback" aria-live="polite">
+              {problem && <p role="alert">{problem}</p>}
+              {message && <p role="status">{message}</p>}
+            </div>
+            <fieldset
+              disabled={busy}
+              key={row.id + ":" + row.revision}
+              onChangeCapture={(e) => {
+                if ((e.target as HTMLInputElement).type !== "search")
+                  changed.current = true;
+              }}
+            >
               {!row.published ? (
                 <Editor
                   {...{ data, row, allow, request, run, action }}
+                  touched={() => {
+                    changed.current = true;
+                  }}
+                  warn={warn}
+                  tell={tell}
                   cancel={back}
                 />
               ) : (
                 <>
-                  <button onClick={back}>بازگشت به جلسات</button>
+                  {reportId && <button onClick={back}>بازگشت به جلسات</button>}
                   {allow("share") && allow("report") && (
                     <button onClick={() => share(row)}>اشتراک گزارش</button>
                   )}
@@ -539,26 +673,49 @@ export default function Meetings() {
                       <Minutes
                         row={row}
                         options={options}
+                        warn={warn}
                         save={(m) => action("minutes", m)}
                       />
                     )}
                 </>
               )}
-            </div>
-          )
+            </fieldset>
+          </MeetingWindow>
         )}
       </fieldset>
     </div>
   );
 }
 
+function MeetingWindow({
+  standalone,
+  title,
+  children,
+  busy,
+  back,
+}: {
+  standalone: boolean;
+  title: string;
+  children: React.ReactNode;
+  busy: boolean;
+  back: () => void;
+}) {
+  if (standalone) return <>{children}</>;
+  return (
+    <Modal title={title} className="meeting-dialog" onClose={back} busy={busy}>
+      <div className="meet meet-detail">{children}</div>
+    </Modal>
+  );
+}
 function Minutes({
+  warn,
   row,
   options,
   save,
 }: {
   row: Row;
   options: (ids: number[]) => React.ReactNode;
+  warn: (v: string) => void;
   save: (m: Minute[]) => void;
 }) {
   const d = row.doc.draft;
@@ -578,7 +735,7 @@ function Minutes({
         for (const m of list)
           for (const r of m.decisions) r.due = String(values.get(r.id) || "");
         if (list.some((m) => m.decisions.some((r) => !r.due)))
-          return notifyError("مهلت هر مصوبه را مشخص کنید.");
+          return warn("مهلت هر مصوبه را مشخص کنید.");
         save(list.filter((x) => x.summary.trim() || x.decisions.length));
       }}
     >
@@ -729,6 +886,9 @@ function Finder({
   );
 }
 function Editor({
+  touched,
+  warn,
+  tell,
   row,
   data,
   allow,
@@ -743,8 +903,12 @@ function Editor({
   request: (url: string, body?: unknown) => Promise<any>;
   run: (fn: () => Promise<void>) => Promise<void>;
   action: (key: string, body?: unknown, publish?: boolean) => void;
+  touched: () => void;
+  warn: (v: string) => void;
+  tell: (v: string) => void;
   cancel: () => void;
 }) {
+  const [step, chooseStep] = useState(0);
   const [d, set] = useState(row.doc.draft),
     [dirty, mark] = useState(false);
   const [day, date] = useState(
@@ -775,6 +939,7 @@ function Editor({
   const edit = allow("draft"),
     agenda = allow("agenda");
   function patch(p: Partial<Draft>) {
+    touched();
     set({ ...d, ...p });
     mark(true);
   }
@@ -826,12 +991,29 @@ function Editor({
   const overflow = !!(from && to && (duration <= 0 || total > duration));
   return (
     <>
-      <header>
-        <h2>{row.revision ? "ویرایش جلسه" : "ایجاد جلسه"}</h2>
-        <em>پیش‌نویس</em>
+      <div className="meeting-context">
         <span>{row.company}</span>
-      </header>
-      <fieldset disabled={!edit}>
+        <em>پیش‌نویس</em>
+      </div>
+      <div
+        className="meeting-view editor-steps"
+        role="group"
+        aria-label="بخش‌های جلسه"
+      >
+        <button aria-pressed={step === 0} onClick={() => chooseStep(0)}>
+          <CalendarDays size={16} />
+          مشخصات
+        </button>
+        <button aria-pressed={step === 1} onClick={() => chooseStep(1)}>
+          <Users size={16} />
+          مدعوین <small>{fa(attendees.length + guests.length)}</small>
+        </button>
+        <button aria-pressed={step === 2} onClick={() => chooseStep(2)}>
+          <FileText size={16} />
+          دستور جلسه <small>{fa(d.agenda.length)}</small>
+        </button>
+      </div>
+      <fieldset disabled={!edit} hidden={step !== 0}>
         <label>
           عنوان جلسه
           <input
@@ -839,13 +1021,14 @@ function Editor({
             onChange={(e) => patch({ title: e.target.value })}
           />
         </label>
-        <div className="meet-three">
+        <div className="meet-three meeting-date">
           <div>
             تاریخ جلسه
             <DatePicker
               name="day"
               defaultValue={day}
               onChange={(v) => {
+                touched();
                 date(v);
                 mark(true);
               }}
@@ -963,7 +1146,7 @@ function Editor({
                         rooms([...venues, v]);
                         patch({ place: fmt(v) });
                       }
-                      toast.success("مکان در " + company + " ثبت شد");
+                      tell("مکان در " + company + " ثبت شد");
                       addVenue(false);
                       room("");
                       addr("");
@@ -987,7 +1170,12 @@ function Editor({
             />
           </label>
         )}
-        <h3>مدعوین</h3>
+      </fieldset>
+      <fieldset disabled={!edit} hidden={step !== 1}>
+        <h3>
+          مدعوین · {(attendees.length + guests.length).toLocaleString("fa-IR")}{" "}
+          نفر
+        </h3>
         <Finder
           label="افزودن مدعو"
           data={data}
@@ -1093,9 +1281,7 @@ function Editor({
                     !/^09[0-9]{9}$/.test(guest.mobile) ||
                     guests.some((g) => g.mobile === guest.mobile)
                   )
-                    return notifyError(
-                      "نام و شماره معتبر و غیرتکراری وارد کنید.",
-                    );
+                    return warn("نام و شماره معتبر و غیرتکراری وارد کنید.");
                   patch({ guests: [...guests, guest] });
                   changeGuest({ name: "", mobile: "" });
                 }}
@@ -1106,159 +1292,171 @@ function Editor({
           </details>
         )}
       </fieldset>
-      <h3>
-        بندهای دستور جلسه · {total} دقیقه{" "}
-        {from && to && duration > 0 ? "از " + duration : ""}
-      </h3>
-      {overflow && (
-        <p role="alert">
-          ساعت پایان باید بعد از شروع و مدت جلسه حداقل برابر مجموع زمان بندها
-          باشد.
-        </p>
-      )}
-      <div className="meet-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>عنوان بند</th>
-              <th>مسئول</th>
-              <th>دقیقه</th>
-              <th>ترتیب و ویرایش</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.agenda.map((a, i) => (
-              <tr key={a.id}>
-                <td>{a.title}</td>
-                <td>{a.presenter && data.people[a.presenter]}</td>
-                <td>{a.minutes}</td>
-                <td>
-                  {agenda && (
-                    <>
-                      <button disabled={!i} onClick={() => move(i, -1)}>
-                        ↑
-                      </button>
-                      <button
-                        disabled={i === d.agenda.length - 1}
-                        onClick={() => move(i, 1)}
-                      >
-                        ↓
-                      </button>
-                      <button onClick={() => change(a)}>ویرایش</button>
-                      <button
-                        onClick={() => {
-                          patch({ agenda: d.agenda.filter((x) => x !== a) });
-                          if (item.id === a.id) change(empty());
-                        }}
-                      >
-                        حذف
-                      </button>
-                    </>
-                  )}
-                </td>
+      <div hidden={step !== 2}>
+        <h3>
+          بندهای دستور جلسه · {total} دقیقه{" "}
+          {from && to && duration > 0 ? "از " + duration : ""}
+        </h3>
+        {overflow && (
+          <p role="alert">
+            ساعت پایان باید بعد از شروع و مدت جلسه حداقل برابر مجموع زمان بندها
+            باشد.
+          </p>
+        )}
+        <div className="meet-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>عنوان بند</th>
+                <th>مسئول</th>
+                <th>دقیقه</th>
+                <th>ترتیب و ویرایش</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {d.agenda.map((a, i) => (
+                <tr key={a.id}>
+                  <td>{a.title}</td>
+                  <td>{a.presenter && data.people[a.presenter]}</td>
+                  <td>{a.minutes}</td>
+                  <td>
+                    {agenda && (
+                      <>
+                        <button disabled={!i} onClick={() => move(i, -1)}>
+                          ↑
+                        </button>
+                        <button
+                          disabled={i === d.agenda.length - 1}
+                          onClick={() => move(i, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button onClick={() => change(a)}>ویرایش</button>
+                        <button
+                          onClick={() => {
+                            patch({ agenda: d.agenda.filter((x) => x !== a) });
+                            if (item.id === a.id) change(empty());
+                          }}
+                        >
+                          حذف
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {agenda && (
+          <section>
+            <div className="meet-three">
+              <label>
+                عنوان بند
+                <input
+                  value={item.title}
+                  onChange={(e) => change({ ...item, title: e.target.value })}
+                />
+              </label>
+              <Finder
+                label="مسئول ارائه"
+                data={data}
+                pick={(id) => change({ ...item, presenter: id })}
+                value={item.presenter}
+              />
+              <label>
+                زمان تقریبی (دقیقه)
+                <input
+                  type="number"
+                  min="1"
+                  value={item.minutes || ""}
+                  onChange={(e) =>
+                    change({ ...item, minutes: +e.target.value })
+                  }
+                />
+              </label>
+            </div>
+            <button
+              onClick={() =>
+                run(async () => {
+                  if (
+                    !item.title.trim() ||
+                    !item.presenter ||
+                    !item.minutes ||
+                    item.minutes < 1 ||
+                    !Number.isInteger(item.minutes)
+                  )
+                    throw Error("عنوان، مسئول و زمان بند را مشخص کنید.");
+                  const old = d.agenda.find((a) => a.id === item.id);
+                  if (
+                    !from ||
+                    !to ||
+                    total - (old?.minutes || 0) + item.minutes > duration
+                  )
+                    throw Error(
+                      "زمان بند از ظرفیت جلسه بیشتر است یا ساعت تعیین نشده است.",
+                    );
+                  await available(item.presenter);
+                  patch({
+                    agenda: old
+                      ? d.agenda.map((a) => (a === old ? item : a))
+                      : [...d.agenda, item],
+                  });
+                  change(empty());
+                })
+              }
+            >
+              {d.agenda.some((a) => a.id === item.id)
+                ? "ثبت ویرایش"
+                : "＋ افزودن بند"}
+            </button>
+          </section>
+        )}
       </div>
-      {agenda && (
-        <section>
-          <div className="meet-three">
-            <label>
-              عنوان بند
-              <input
-                value={item.title}
-                onChange={(e) => change({ ...item, title: e.target.value })}
-              />
-            </label>
-            <Finder
-              label="مسئول ارائه"
-              data={data}
-              pick={(id) => change({ ...item, presenter: id })}
-              value={item.presenter}
-            />
-            <label>
-              زمان تقریبی (دقیقه)
-              <input
-                type="number"
-                min="1"
-                value={item.minutes || ""}
-                onChange={(e) => change({ ...item, minutes: +e.target.value })}
-              />
-            </label>
-          </div>
-          <button
-            onClick={() =>
-              run(async () => {
-                if (
-                  !item.title.trim() ||
-                  !item.presenter ||
-                  !item.minutes ||
-                  item.minutes < 1 ||
-                  !Number.isInteger(item.minutes)
-                )
-                  throw Error("عنوان، مسئول و زمان بند را مشخص کنید.");
-                const old = d.agenda.find((a) => a.id === item.id);
-                if (
-                  !from ||
-                  !to ||
-                  total - (old?.minutes || 0) + item.minutes > duration
-                )
-                  throw Error(
-                    "زمان بند از ظرفیت جلسه بیشتر است یا ساعت تعیین نشده است.",
-                  );
-                await available(item.presenter);
-                patch({
-                  agenda: old
-                    ? d.agenda.map((a) => (a === old ? item : a))
-                    : [...d.agenda, item],
-                });
-                change(empty());
-              })
-            }
-          >
-            {d.agenda.some((a) => a.id === item.id)
-              ? "ثبت ویرایش"
-              : "＋ افزودن بند"}
-          </button>
-        </section>
+      {overflow && step !== 2 && (
+        <p role="alert">
+          ساعت پایان و مجموع زمان بندهای دستور جلسه را بررسی کنید.
+        </p>
       )}
       <aside>
         ذخیره پیش‌نویس دعوتی ارسال نمی‌کند. برای تأیید ابتدا تغییرات را ذخیره
         کنید.
       </aside>
-      {(edit || agenda) && (
-        <button
-          disabled={overflow}
-          onClick={() =>
-            edit
-              ? action("draft", {
-                  ...d,
-                  start,
-                  end,
-                  startDay: day || null,
-                  endDay: null,
-                  startClock: from ? from + ":00" : null,
-                  endClock: to ? to + ":00" : null,
-                })
-              : action("agenda", d.agenda)
-          }
-        >
-          ذخیره پیش‌نویس
-        </button>
-      )}
-      {allow("publish") && (
-        <button
-          className="primary"
-          disabled={!row.revision || dirty}
-          onClick={() =>
-            confirm("جلسه تأیید و دعوت‌ها ارسال شوند؟") && action("", {}, true)
-          }
-        >
-          تأیید و ارسال دعوت
-        </button>
-      )}
-      <button onClick={cancel}>بازگشت</button>
+      <div className="meeting-actions">
+        {(edit || agenda) && (
+          <button
+            disabled={overflow}
+            onClick={() =>
+              edit
+                ? action("draft", {
+                    ...d,
+                    start,
+                    end,
+                    startDay: day || null,
+                    endDay: null,
+                    startClock: from ? from + ":00" : null,
+                    endClock: to ? to + ":00" : null,
+                  })
+                : action("agenda", d.agenda)
+            }
+          >
+            ذخیره پیش‌نویس
+          </button>
+        )}
+        {allow("publish") && (
+          <button
+            className="primary"
+            disabled={!row.revision || dirty}
+            onClick={() =>
+              confirm("جلسه تأیید و دعوت‌ها ارسال شوند؟") &&
+              action("", {}, true)
+            }
+          >
+            تأیید و ارسال دعوت
+          </button>
+        )}
+        <button onClick={cancel}>بستن</button>
+      </div>
     </>
   );
 }
@@ -1289,18 +1487,42 @@ function meetingEvents(rows: Row[], visit: (r: Row) => void): Entry[] {
       };
     });
 }
-function Month({ events }: { events: Entry[] }) {
-  const [day, set] = useState(() => new Date());
+function Month({
+  events,
+  personal = false,
+}: {
+  events: Entry[];
+  personal?: boolean;
+}) {
+  const [params, update] = useSearchParams();
+  const at = params.get("at") || "";
+  const [local, setLocal] = useState(() => new Date());
+  const day =
+    personal &&
+    /^(19|20)[0-9]{2}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$/.test(at)
+      ? new Date(at + "T12:00:00")
+      : local;
+  function set(next: Date) {
+    if (personal) {
+      params.set("at", iso(next));
+      update(params, { replace: true });
+    } else setLocal(next);
+  }
+
   const j = toJalaali(day),
     days = monthDays(day);
   return (
     <>
-      <header>
-        <button onClick={() => set(shiftMonth(day, -1))}>ماه قبل</button>
+      <header className="month-nav">
+        <button aria-label="ماه قبل" onClick={() => set(shiftMonth(day, -1))}>
+          <ChevronRight size={17} />
+        </button>
         <b>
           {months[j.jm - 1]} {fa(j.jy)}
         </b>
-        <button onClick={() => set(shiftMonth(day, 1))}>ماه بعد</button>
+        <button aria-label="ماه بعد" onClick={() => set(shiftMonth(day, 1))}>
+          <ChevronLeft size={17} />
+        </button>
         <button onClick={() => set(new Date())}>امروز</button>
       </header>
       <div className="meet-scroll">
@@ -1308,34 +1530,100 @@ function Month({ events }: { events: Entry[] }) {
           {weekdays.map((w) => (
             <b key={w}>{w}</b>
           ))}
-          {days.map((d, i) => {
-            const key = iso(d);
-            return (
-              <div
-                key={key}
-                className={key === iso(new Date()) ? "today" : ""}
-                style={
-                  i === 0
-                    ? { gridColumnStart: 1 + ((d.getDay() + 1) % 7) }
-                    : undefined
-                }
-              >
-                <b>{fa(i + 1)}</b>
-                {events
-                  .filter((e) => e.start <= key && key <= e.end)
-                  .sort((a, b) => a.title.localeCompare(b.title))
-                  .map((e) => (
-                    <button
-                      key={e.kind + e.id}
-                      data-kind={e.kind}
-                      onClick={e.visit}
+          {Array.from(
+            {
+              length: Math.ceil(
+                (days.length + ((days[0].getDay() + 1) % 7)) / 7,
+              ),
+            },
+            (_, week) => {
+              const offset = week * 7 - ((days[0].getDay() + 1) % 7);
+              const slots = Array.from(
+                { length: 7 },
+                (_, i) => days[offset + i],
+              );
+              const lanes: number[] = [];
+              const bars = events
+                .map((event) => {
+                  const cols = slots.flatMap((date, i) =>
+                    date && event.start <= iso(date) && iso(date) <= event.end
+                      ? [i]
+                      : [],
+                  );
+                  return { event, cols };
+                })
+                .filter((b) => b.cols.length)
+                .sort(
+                  (a, b) =>
+                    a.cols[0] - b.cols[0] ||
+                    b.cols.length - a.cols.length ||
+                    a.event.title.localeCompare(b.event.title, "fa"),
+                );
+              return (
+                <div
+                  key={week}
+                  className="calendar-week"
+                  style={{
+                    gridTemplateRows:
+                      "28px repeat(" +
+                      Math.max(
+                        1,
+                        ...slots.map(
+                          (_, i) =>
+                            bars.filter((b) => b.cols.includes(i)).length,
+                        ),
+                      ) +
+                      ",27px) minmax(4px,1fr)",
+                  }}
+                >
+                  {slots.map((date, i) => (
+                    <div
+                      key={i}
+                      style={{ gridColumn: i + 1, gridRow: "1/-1" }}
+                      className={
+                        !date
+                          ? "outside"
+                          : iso(date) === iso(new Date())
+                            ? "today"
+                            : ""
+                      }
                     >
-                      {e.kind} · {e.title}
-                    </button>
+                      {date && <b>{fa(offset + i + 1)}</b>}
+                    </div>
                   ))}
-              </div>
-            );
-          })}
+                  {bars.map(({ event, cols }) => {
+                    let lane = lanes.findIndex((last) => last < cols[0]);
+                    if (lane < 0) lane = lanes.length;
+                    lanes[lane] = cols[cols.length - 1];
+                    const label =
+                      event.kind +
+                      " · " +
+                      event.title +
+                      " · " +
+                      jalali(event.start) +
+                      (event.start !== event.end
+                        ? " تا " + jalali(event.end)
+                        : "");
+                    return (
+                      <button
+                        key={event.kind + event.id}
+                        style={{
+                          gridColumn: cols[0] + 1 + " / span " + cols.length,
+                          gridRow: lane + 2,
+                        }}
+                        title={label}
+                        aria-label={label}
+                        data-kind={event.kind}
+                        onClick={event.visit}
+                      >
+                        {event.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            },
+          )}
         </div>
       </div>
     </>
@@ -1344,8 +1632,25 @@ function Month({ events }: { events: Entry[] }) {
 export function PersonalCalendar() {
   const { user, token } = useSelector((s: RootState) => s.auth),
     nav = useNavigate();
-  const [filter, choose] = useState("همه"),
-    [rows, set] = useState<
+  const [params, update] = useSearchParams();
+  const selected = params.get("kind") || "همه";
+  const filter =
+    ["جلسه", "پروژه", "وظیفه"].includes(selected) &&
+    can(
+      user,
+      selected === "جلسه"
+        ? "meetings.read"
+        : selected === "وظیفه"
+          ? "tasks.read"
+          : "projects.read",
+    )
+      ? selected
+      : "همه";
+  function choose(kind: string) {
+    params.set("kind", kind);
+    update(params, { replace: true });
+  }
+  const [rows, set] = useState<
       {
         id: string;
         title: string;
@@ -1403,6 +1708,7 @@ export function PersonalCalendar() {
               encodeURIComponent(r.company) +
               "&meeting=" +
               r.id,
+            { state: { fromCalendar: true } },
           ),
       }))
     : [];
@@ -1439,22 +1745,39 @@ export function PersonalCalendar() {
           visit: () => nav("/projects/" + p.id),
         });
   return (
-    <div className="meet">
-      <h2>تقویم شخصی</h2>
-      {["همه", meetings && "جلسه", projects && "پروژه", tasks && "وظیفه"].map(
-        (x) =>
-          x && (
-            <button
-              key={x}
-              className={filter === x ? "primary" : ""}
-              onClick={() => choose(x)}
-            >
-              {x}
-            </button>
-          ),
-      )}
+    <div className="meet personal-month">
+      <header className="meeting-top">
+        <h2>تقویم شخصی</h2>
+        <div className="meeting-view" role="group" aria-label="نوع رویداد">
+          {[
+            "همه",
+            meetings && "جلسه",
+            projects && "پروژه",
+            tasks && "وظیفه",
+          ].map(
+            (x) =>
+              x && (
+                <button
+                  key={x}
+                  aria-pressed={filter === x}
+                  onClick={() => choose(x)}
+                >
+                  {x !== "همه" && <i data-kind={x} />}
+                  {x === "جلسه"
+                    ? "جلسات"
+                    : x === "پروژه"
+                      ? "پروژه‌ها"
+                      : x === "وظیفه"
+                        ? "وظایف"
+                        : x}
+                </button>
+              ),
+          )}
+        </div>
+      </header>
       {(error || isError) && <p role="alert">بخشی از رویدادها دریافت نشد.</p>}
       <Month
+        personal
         events={events.filter((e) => filter === "همه" || e.kind === filter)}
       />
     </div>

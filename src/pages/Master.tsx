@@ -1,3 +1,4 @@
+import GrantSwitches from "../components/GrantSwitches";
 import {matches} from "../lib/personnel";
 import {PersonnelPanel} from "./Collaboration";
 import PermissionDefinitions, { type PermissionDefinition } from "../components/PermissionDefinitions";
@@ -345,19 +346,8 @@ export default function Master() {
                     </fieldset>
                     <fieldset className="md:col-span-2">
                       <legend className="mb-3 text-sm font-bold">مجوزها</legend>
-                      <CheckboxList
-                        name="permissions"
-                        defaultValues={selectedPermissions}
-                        disabled={isLoading}
-                        items={definitions.filter(p => p.key !== "system.admin").map(p => ({
-                          value: p.key, label: p.label,
-                        }))}
-                      />
-                      <label className="mt-4 flex items-center gap-2">
-                        <input type="checkbox" name="permissions" value="system.admin" disabled={isLoading}
-                          defaultChecked={selectedPermissions.includes("system.admin")} />
-                        اختیار کامل مدیر سامانه
-                      </label>
+<GrantSwitches name="permissions" disabled={isLoading} defaultValues={selectedPermissions}
+ items={definitions.map(p=>({value:p.key,label:p.label}))}/>
                     </fieldset>
                   </>
                 )}
