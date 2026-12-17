@@ -62,9 +62,6 @@ export default function Settings() {
           <h1 className="text-2xl font-bold text-navy dark:text-sky-50">
             تنظیمات سامانه
           </h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            مدیریت گردش کار، اتصال سازمانی و کانال‌های اطلاع‌رسانی
-          </p>
         </div>
         <span className="flex items-center gap-2 rounded-2xl border border-white/80 dark:border-white/10 bg-white/50 dark:bg-slate-800/50 px-4 py-3 text-xs text-brand dark:text-sky-300">
           <ShieldCheck size={18} />{" "}
@@ -91,11 +88,6 @@ export default function Settings() {
         <Workflow settings={w.settings} />
       ) : tab === "sms" ? (
         <Card title="ماژول‌های پیامک">
-          <p className="mb-4 text-sm leading-8 text-slate-500 dark:text-slate-400">
-            نواوران موج، کاوه‌نگار و درگاه عمومی از بخش مدیریت ماژول‌ها اضافه و
-            تنظیم می‌شوند. ماژول فعال، پیامک‌های وظایف و یادآوری را از صف ارسال
-            دریافت می‌کند.
-          </p>
           <p className="mb-5 text-sm text-navy dark:text-sky-50">
             ماژول فعال:{" "}
             {modules.data?.catalog.find(
@@ -164,23 +156,18 @@ function Workflow({ settings }: { settings: import("../lib/types").Settings }) {
       className="grid items-start gap-5 xl:grid-cols-3"
     >
       <Card title="کانال‌های اطلاع‌رسانی" className="xl:col-span-2">
-        <p className="mb-5 text-xs leading-7 text-slate-500 dark:text-slate-400">
-          اعلان‌ها هنگام ارجاع، تغییر وضعیت و یادآوری مهلت ایجاد می‌شوند. برای
-          ارسال بیرونی، سرویس اتصال و اطلاعات گیرندگان را تکمیل کنید.
-        </p>
         <div className="space-y-3">
           {[
-            ["inApp", "اعلان درون‌برنامه‌ای", "نمایش در مرکز اعلان‌های سامانه"],
-            ["email", "اعلان ایمیلی", "ارسال از طریق سرور SMTP تنظیم‌شده"],
-            ["sms", "اعلان پیامکی", "ارسال از طریق درگاه HTTPS تنظیم‌شده"],
+            ["inApp", "اعلان درون‌برنامه‌ای"],
+            ["email", "اعلان ایمیلی"],
+            ["sms", "اعلان پیامکی"],
           ]
             .filter(([name]) => name !== "sms" || admin)
-            .map(([name, label, description]) => (
+            .map(([name, label]) => (
               <SettingsToggle
                 key={name}
                 name={name}
                 label={label}
-                description={description}
                 defaultChecked={settings[name as "email" | "sms" | "inApp"]}
               />
             ))}
@@ -192,13 +179,11 @@ function Workflow({ settings }: { settings: import("../lib/types").Settings }) {
             <SettingsToggle
               name="weeklyReportEnabled"
               label="ارسال گزارش هفتگی"
-              description="گزارش پیشرفت هر پروژه فعال برای مدیر همان پروژه ارسال می‌شود."
               defaultChecked={settings.weeklyReportEnabled ?? true}
             />
             <SettingsToggle
               name="weeklyReportSms"
               label="پیامک گزارش هفتگی"
-              description="ارسال پیامکی گزارش علاوه بر فعال‌بودن این گزینه به فعال‌بودن کانال پیامک نیاز دارد."
               defaultChecked={settings.weeklyReportSms ?? true}
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -233,11 +218,6 @@ function Workflow({ settings }: { settings: import("../lib/types").Settings }) {
                 />
               </Field>
             </div>
-            <p className="text-xs leading-7 text-slate-500">
-              هر گزارش برای هر پروژه و کانال، در روز انتخاب‌شده یک بار ارسال
-              می‌شود. ایمیل و اعلان درون‌برنامه‌ای از تنظیمات کانال‌ها پیروی
-              می‌کنند. پس از تغییر گزینه‌ها، «ذخیره تنظیمات» را بزنید.
-            </p>
           </div>
         </Card>
       )}
@@ -246,7 +226,6 @@ function Workflow({ settings }: { settings: import("../lib/types").Settings }) {
           <SettingsToggle
             name="approval"
             label="تأیید تکمیل توسط مدیر"
-            description="پیش از بستن وظیفه، نتیجه توسط مدیر بررسی شود."
             defaultChecked={settings.approval}
           />
           <Field label="یادآوری پیش از مهلت (روز)">
@@ -260,9 +239,6 @@ function Workflow({ settings }: { settings: import("../lib/types").Settings }) {
               required
             />
           </Field>
-          <p className="text-xs leading-7 text-slate-500 dark:text-slate-400">
-            بین صفر تا ۳۰ روز؛ یادآوری‌ها هر ۳۰ ثانیه بررسی می‌شوند.
-          </p>
           <Feedback {...feedback} />
           <button disabled={isLoading} className={button}>
             <Save size={16} />
@@ -390,7 +366,6 @@ function Connections({
             <>
               <SettingsToggle
                 label="فعال‌سازی ورود LDAP"
-                description="OpenLDAP یا Active Directory؛ کاربران و دسترسی‌ها در بخش کاربران تعریف می‌شوند."
                 checked={options.ldap.enabled}
                 onChange={(v) => change("ldap", "enabled", v)}
               />
@@ -421,7 +396,6 @@ function Connections({
               />
               <SettingsToggle
                 label="مجوز اتصال بدون TLS در محیط آزمایشی"
-                description="فقط برای OpenLDAP محلی؛ در محیط سازمانی LDAPS را فعال کنید."
                 checked={options.ldap.allowInsecureDevelopment}
                 onChange={(v) => change("ldap", "allowInsecureDevelopment", v)}
               />
@@ -452,7 +426,6 @@ function Connections({
               </div>
               <SettingsToggle
                 label="رمزنگاری STARTTLS"
-                description="برای سرویس واقعی معمولاً پورت ۵۸۷؛ Mailpit محلی بدون TLS و پورت ۱۰۲۵."
                 checked={options.email.startTls}
                 onChange={(v) => change("email", "startTls", v)}
               />
@@ -481,19 +454,10 @@ function Connections({
                   ? "توکن ذخیره شده؛ خالی یعنی حفظ توکن"
                   : "Bearer token",
               )}
-              <p className="rounded-2xl bg-white/60 dark:bg-slate-800/60 p-4 text-xs leading-7 text-slate-500 dark:text-slate-400">
-                درگاه باید درخواست POST با بدنه JSON شامل to و message و هدر
-                Authorization: Bearer را بپذیرد. برای سرویس‌دهنده‌های دیگر، یک
-                مبدل مطابق این قرارداد لازم است.
-              </p>
             </>
           )}
           {tab === "contacts" && (
             <>
-              <p className="text-xs leading-7 text-slate-500 dark:text-slate-400">
-                آدرس واقعی کاربران برای ارسال اعلان استفاده می‌شود. نبود اطلاعات
-                تماس به‌صورت خطای ارسال در مرکز اعلان‌ها نمایش داده می‌شود.
-              </p>
               {data.users.map((user) => {
                 const contact = options.contacts.find(
                   (c) => c.userId === user.id,
@@ -562,45 +526,6 @@ function Connections({
         </form>
       </Card>
       <div className="space-y-5">
-        <Card title="راهنمای اتصال">
-          <div className="space-y-3 text-xs leading-8 text-slate-500 dark:text-slate-400">
-            <p>
-              اطلاعات محرمانه رمزنگاری می‌شوند؛ برای حفظ رمز فعلی، فیلد رمز را
-              خالی بگذارید.
-            </p>
-            <p>
-              ابتدا تنظیمات را ذخیره کنید، سپس اتصال یا ارسال آزمایشی را بررسی
-              کنید.
-            </p>
-            {tab === "ldap" && (
-              <p>
-                محیط محلی: سرور ldap، پورت 389، ویژگی uid و Base DN برابر
-                dc=taskmanagement,dc=local است. حساب آزمایشی ldaptest در بخش
-                کاربران موجود است.
-              </p>
-            )}
-            {tab === "email" && (
-              <>
-                <p>
-                  برای تست محلی، پروفایل mail-test را اجرا کنید؛ سرور mailpit با
-                  پورت 1025 و بدون رمز و STARTTLS کار می‌کند.
-                </p>
-                <a
-                  className="inline-flex text-brand dark:text-sky-300 underline"
-                  href="http://localhost:8025"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  مشاهده صندوق آزمایشی Mailpit
-                </a>
-                <p>
-                  پورت ۴۶۵ با TLS ضمنی پشتیبانی نمی‌شود؛ از STARTTLS پورت ۵۸۷
-                  استفاده کنید.
-                </p>
-              </>
-            )}
-          </div>
-        </Card>
         {tab !== "contacts" && (
           <Card title={tab === "ldap" ? "بررسی اتصال" : "ارسال آزمایشی"}>
             <div className="space-y-4">
@@ -631,11 +556,6 @@ function Connections({
                 <Send size={16} />
                 {tab === "ldap" ? "تست اتصال LDAP" : "ارسال پیام آزمایشی"}
               </button>
-              <p className="text-xs leading-7 text-slate-500 dark:text-slate-400">
-                {tab === "ldap"
-                  ? "حساب سرویس و دسترسی به Base DN بررسی می‌شود."
-                  : "این دکمه یک پیام واقعی به گیرنده واردشده ارسال می‌کند؛ ذخیره تنظیمات به‌تنهایی پیامی نمی‌فرستد."}
-              </p>
             </div>
           </Card>
         )}

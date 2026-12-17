@@ -78,10 +78,6 @@ export default function ContextSelect() {
             }
           }}
         >
-          <p className="text-xs leading-6 text-slate-500">
-            فقط نقش‌ها و شرکت‌هایی که مدیر سامانه برای حساب شما تعیین کرده نمایش
-            داده می‌شوند.
-          </p>
           {step === 2 ? (
             <Field label="نقش‌های مجاز این حساب">
               <select

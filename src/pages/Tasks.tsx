@@ -125,9 +125,6 @@ export default function Tasks() {
           <h1 className="text-xl font-bold text-navy dark:text-sky-50">
             جدول وظایف
           </h1>
-          <p className="mt-2 text-xs text-slate-400">
-            جست‌وجو، فیلتر و پیگیری تمام وظایف سازمان
-          </p>
         </div>
         <div className="flex gap-2">
           <button className={secondary} onClick={() => download(false)}>

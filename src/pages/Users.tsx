@@ -142,9 +142,6 @@ export default function Users({
           <h2 className="text-xl font-bold text-navy dark:text-sky-50">
             کاربران و سطح دسترسی
           </h2>
-          <p className="mt-2 text-xs text-slate-500">
-            مدیریت حساب، نقش‌ها و اتصال پرونده پرسنلی در یک فهرست
-          </p>
         </div>
         {writable && (
           <button className={button} onClick={() => open(null)}>
@@ -174,9 +171,6 @@ export default function Users({
           onClose={() => Edit(undefined)}
           busy={isLoading}
         >
-          <p className="mb-4 text-xs leading-7 text-slate-500">
-            این فرم فقط برای مشخصات ورود است. نقش و جایگاه را از «نقش و جایگاه» و مجوزهای هر نقش را از «نقش‌ها و اختیارات» تنظیم کنید.
-          </p>
           {message && <ErrorBox message={message} />}
           <form
             key={editing?.id || "new"}
@@ -481,7 +475,6 @@ export default function Users({
           <div className="users-empty">
             <UsersRound size={32} />
             <h3>کاربری یافت نشد</h3>
-            <p>نام یا فیلترهای جستجو را تغییر دهید.</p>
             <button type="button" className={secondary} onClick={clear}>
               نمایش همه کاربران
             </button>
@@ -515,19 +508,7 @@ export default function Users({
           </div>
         </div>
       </Card>
-      <details className="users-ldap-help">
-        <summary>
-          <KeyRound size={16} />
-          راهنمای اتصال LDAP
-        </summary>
-        <p>
-          حساب‌های LDAP با اطلاعات دایرکتوری سازمان وارد می‌شوند. تنظیم سرور و
-          اتصال در بخش تنظیمات سامانه انجام می‌شود.
-        </p>
-        <Link className={secondary} to="/settings">
-          رفتن به تنظیمات
-        </Link>
-      </details>
+      <Link className={secondary} to="/settings">تنظیمات LDAP</Link>
     </div>
   );
 }

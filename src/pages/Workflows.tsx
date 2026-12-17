@@ -176,7 +176,6 @@ export default function Workflows() {
           <div>
             <span className="workflow-eyebrow">فرایندهای تیم شما</span>
             <h1>طراح گردش‌کار</h1>
-            <p>از ثبت وظیفه تا تأیید نهایی؛ مسیر همکاری تیم را طراحی کنید.</p>
           </div>
         </div>
         <button
@@ -192,10 +191,6 @@ export default function Workflows() {
       )}
       <div className="workflow-version-note">
         <ShieldCheck size={17} />
-        <p>
-          هر تسک با نسخه خودش ادامه می‌یابد. تغییر نسخه فعال فقط روی تسک‌های
-          جدید اثر دارد.
-        </p>
         <span>
           {catalog.definitions
             .filter((d) => d.active)
@@ -220,7 +215,6 @@ export default function Workflows() {
             <div className="workflow-library-empty">
               <Layers3 size={30} />
               <p>هنوز الگویی نساخته‌اید</p>
-              <small>اولین مسیر تیم را طراحی کنید.</small>
             </div>
           )}
           <div className="workflow-version-list">
@@ -284,14 +278,6 @@ export default function Workflows() {
                   </span>
                 </div>
               </div>
-              {definition.company === "*" && (
-                <p className="mb-4 text-sm leading-7">
-                  این گردش‌کار پایه برای همه پروژه‌ها اجرا می‌شود. برای
-                  شخصی‌سازی، آن را کپی کنید و شرکت یا پروژه را انتخاب و نسخه
-                  جدید را فعال کنید. اولویت با گردش‌کار اختصاصی پروژه، سپس شرکت
-                  و سپس این الگو است.
-                </p>
-              )}
               <div className="workflow-toolbar workflow-actions">
                 {definition.company !== "*" &&
                   catalog.definitions.some((d) => d.id === definition.id) && (
@@ -446,7 +432,6 @@ export default function Workflows() {
                       <Plus size={15} />
                       افزودن مرحله
                     </span>
-                    <small>یک مرحله را انتخاب کنید و مسیر را بسازید</small>
                   </div>
                   <div className="workflow-palette-items">
                     {(Object.keys(flowLabels) as FlowKind[]).map((kind) => (
@@ -580,12 +565,6 @@ export default function Workflows() {
                           <X size={16} />
                         </button>
                       </div>
-                      {readonly && (
-                        <p>
-                          این نسخه منتشر شده است؛ برای ویرایش، آن را به پیش‌نویس
-                          جدید کپی کنید.
-                        </p>
-                      )}
                       <fieldset disabled={readonly}>
                         <h3 className="workflow-inspector-section-title">
                           اطلاعات مرحله
@@ -600,12 +579,6 @@ export default function Workflows() {
                             }
                           />
                         </Field>
-                        {node.kind === "assign" && (
-                          <p>
-                            این گره از انجام‌دهنده و ناظر انتخاب‌شده هنگام ثبت
-                            وظیفه استفاده می‌کند.
-                          </p>
-                        )}
                         {node.kind === "notify" && (
                           <>
                             <Field label="کانال">
@@ -689,27 +662,6 @@ export default function Workflows() {
                             </Field>
                           </>
                         )}
-                        <div className="workflow-stage-help">
-                          {
-                            {
-                              start: "این مرحله هنگام ثبت وظیفه اجرا می‌شود.",
-                              assign:
-                                "مسئول و ناظر از اطلاعات وظیفه انتخاب می‌شوند و دسترسی آن‌ها در سرور کنترل می‌شود.",
-                              work: "انجام‌دهنده خروجی را ثبت می‌کند تا مسیر ادامه یابد.",
-                              approval:
-                                "فقط مالک/ناظر همان تسک یا مدیر سیستم می‌تواند تأیید یا برگشت بزند.",
-                              notify:
-                                "این پیام از صف اطلاع‌رسانی و تنظیمات ماژول انتخاب‌شده ارسال می‌شود.",
-                              condition:
-                                "با نتیجه شرط، یکی از مسیرهای بله یا خیر اجرا می‌شود.",
-                              delay:
-                                "مدت انتظار ذخیره می‌شود و پس از ری‌استارت هم ادامه می‌یابد.",
-                              close:
-                                "تسک پس از تأیید ناظر و بسته بودن زیروظایف بسته می‌شود.",
-                              end: "اجرای گردش‌کار پایان می‌یابد.",
-                            }[node.kind]
-                          }
-                        </div>
                         <h3>مسیرهای خروجی</h3>
                         {ports(node.kind).map((port) => (
                           <Field label={`مسیر ${portLabels[port]}`} key={port}>
@@ -811,12 +763,6 @@ export default function Workflows() {
               </div>
               <p className="workflow-canvas-help">
                 <MousePointer2 size={15} />
-                <span>
-                  اتصال‌ها را با کشیدن خروجی هر گره به ورودی گره بعد بسازید.
-                  برای حذف، گره یا اتصال را انتخاب و Delete را بزنید. هر خروجی
-                  باید یک اتصال داشته باشد. مسیر بستن باید از تأیید ناظر عبور
-                  کند.
-                </span>
               </p>
             </>
           ) : (
@@ -824,10 +770,6 @@ export default function Workflows() {
               <span className="workflow-welcome-icon">
                 <Workflow size={42} strokeWidth={1.4} />
               </span>
-              <span className="workflow-eyebrow">
-                یک مسیر روشن برای هر وظیفه
-              </span>
-              <h2>اینجا، همکاری تیم شکل می‌گیرد</h2>
               <p>
                 مراحل انجام، بررسی و اطلاع‌رسانی را کنار هم بچینید.
                 <br />
@@ -850,10 +792,6 @@ export default function Workflows() {
                 <Plus size={17} />
                 ساخت اولین الگو
               </button>
-              <small>
-                <ShieldCheck size={13} /> الگوها تا زمان انتشار روی وظایف شما
-                اثر ندارند.
-              </small>
             </div>
           )}
         </Card>

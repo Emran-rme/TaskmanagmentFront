@@ -114,11 +114,6 @@ export default function WorkspaceOverview({
         title={project ? "مروری بر پروژه" : "مروری بر پروژه‌ها"}
         className="overview-projects"
       >
-        {!projects.length && (
-          <p className="text-sm text-slate-500">
-            برای شروع، اولین پروژه را تعریف کنید.
-          </p>
-        )}
         {projects.map((p) => {
           const projectTasks = tasks.filter((task) => task.projectId === p.id);
           const progress = Math.round(

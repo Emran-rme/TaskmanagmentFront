@@ -511,11 +511,6 @@ export default function TaskDetail() {
                             <textarea className={input} name="reason" rows={3} maxLength={1500} required />
                           </Field>
                         )}
-                        <p className="text-xs leading-7 text-slate-400">
-                          ارسال خروجی با وضعیت «حل شده» ثبت می‌شود؛ تأییدکننده
-                          مشخص‌شده آن را بررسی و با وضعیت «بسته شده» نهایی
-                          می‌کند.
-                        </p>
                       </>
                     ) : (
                       <Field label="انتخاب فایل (حداکثر ۲۰ مگابایت)">

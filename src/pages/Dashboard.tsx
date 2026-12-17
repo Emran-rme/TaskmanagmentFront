@@ -92,7 +92,6 @@ export default function Dashboard() {
       <div className="rd-welcome">
         <div>
           <h1>گزارش مدیریتی</h1>
-          <p>وضعیت وظایف و عملکرد زیرمجموعه مجاز خود را مشاهده کنید.</p>
         </div>
         <span>
           <CalendarDays size={18} />

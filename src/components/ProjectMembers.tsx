@@ -58,10 +58,6 @@ export default function ProjectMembers({ project }: { project: Project }) {
   }
   return (
     <Card title="اعضا و نقش‌های پروژه">
-      <p className="mb-4 text-sm">
-        برای هر عضو نقش پروژه را تعیین کنید. هر نقش می‌تواند چند عضو داشته باشد.
-        مدیر اصلی برای هماهنگی پروژه حفظ می‌شود. اختیارات هر عضو به مجوزهای نقش سازمانی فعال او هم وابسته است.
-      </p>
       {error && <ErrorBox message={error} />}
       {success && (
         <p
@@ -88,8 +84,7 @@ export default function ProjectMembers({ project }: { project: Project }) {
             {w.users.find((u) => u.id === project.managerId)?.name ||
               project.managerId}
           </strong>
-          . تعیین نقش اعضا، مدیر اصلی پروژه را تغییر نمی‌دهد؛ برای تغییر مدیر از
-          همین بخش استفاده کنید.
+
         </p>
         <fieldset disabled={isLoading || draft !== null} className="space-y-4">
           <PersonPicker
@@ -205,10 +200,6 @@ export default function ProjectMembers({ project }: { project: Project }) {
           style={{ borderColor: "var(--line)" }}
         >
           <legend className="px-2">افزودن عضو پروژه</legend>
-          <p className="mb-2 text-sm">
-            عضو موردنظر را پیدا کنید و «افزودن» را بزنید؛ سپس نقش او را انتخاب و
-            اعضا را ذخیره کنید.
-          </p>
           <input
             aria-label="جستجوی عضو جدید"
             className={input}

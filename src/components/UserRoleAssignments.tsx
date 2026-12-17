@@ -143,10 +143,6 @@ export default function UserRoleAssignments({
             </div>
             <fieldset className="sm:col-span-2" disabled={isLoading}>
               <legend className="mb-3 text-sm font-bold">نقش‌های مجاز</legend>
-              <p className="mb-3 text-xs">
-                مجوزها از نقش انتخابی می‌آیند. در صورت نیاز، شرکت را به یکی از
-                شرکت‌های مجاز نقش محدود کنید و جایگاه همان نقش را مشخص کنید.
-              </p>
               {data.roles.filter(r=>!data.projectDutyIds?.includes(r.id)).map((role) => (
                 <RoleBinding
                   key={role.id}
@@ -156,9 +152,6 @@ export default function UserRoleAssignments({
                 />
               ))}
             </fieldset>
-            <p className="text-xs text-slate-500 sm:col-span-2">
-              پس از تغییر نقش، کاربر باید دوباره وارد سامانه شود.
-            </p>
             <div className="definition-actions flex gap-3 sm:col-span-2">
               <button className={button} disabled={isLoading}>
                 ذخیره اطلاعات

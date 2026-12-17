@@ -220,10 +220,6 @@ export default function TaskForm() {
           }}
         >
           <div className="work-form-content" ref={contentRef}>
-            <p className="form-intro">
-              عنوان و افراد مسئول را مشخص کنید. موارد تکمیلی در انتهای فرم قرار
-              دارند.
-            </p>
             {error && <ErrorBox message={error} />}
             <fieldset disabled={isLoading} className="form-section">
               <legend>اطلاعات وظیفه</legend>
@@ -247,8 +243,7 @@ export default function TaskForm() {
                       name="isMilestone"
                       defaultChecked={editing?.isMilestone || false}
                     />
-                    نقطه عطف پروژه — هنگام تحویل، برای تأییدکننده پیامک ثبت
-                    می‌شود.
+                    نقطه عطف پروژه
                   </label>
                 )}
                 <input type="hidden" name="projectId" value={project.id} />
@@ -378,18 +373,12 @@ export default function TaskForm() {
                       " / " +
                       project.unit +
                       " · منابع درخواست در تنظیمات پروژه قابل تعریف‌اند."
-                    : "وظیفه مستقل در کارتابل انجام‌دهنده نمایش داده می‌شود."}
+                    : "وظیفه مستقل"}
                 </p>
               </div>
             </fieldset>
             <fieldset disabled={isLoading} className="form-section">
               <legend>انجام‌دهنده و تأییدکننده</legend>
-              {mayReassign && user?.role !== "Admin" && (
-                <p className="mb-4 text-xs leading-7 text-slate-500 dark:text-slate-400">
-                  گیرندگان از پرسنل فعال واحد شما و زیرواحدهای آن انتخاب
-                  می‌شوند. برای وظیفه پروژه‌ای، فرد باید عضو همان پروژه هم باشد.
-                </p>
-              )}
               <div className="form-grid">
                 <MultiPersonPicker
                   key={"assignee-" + project.id + taskCompany}
@@ -422,10 +411,6 @@ export default function TaskForm() {
                     project.managerId
                   }
                 />
-                <p className="form-context form-full">
-                  تأییدکننده می‌تواند ناظر پروژه باشد؛ بستن وظیفه پس از تأیید
-                  خروجی انجام می‌شود.
-                </p>
               </div>
             </fieldset>
             <fieldset disabled={isLoading} className="form-section">
@@ -480,9 +465,6 @@ export default function TaskForm() {
                         <option key={status}>{status}</option>
                       ))}
                   </select>
-                  <small className="form-context">
-                    بستن وظیفه پس از تأیید خروجی انجام می‌شود.
-                  </small>
                 </Field>
               </div>
             </fieldset>
@@ -567,7 +549,6 @@ export default function TaskForm() {
                         setError(errorText(err));
                       });
                     }} create />
-                    {!editing && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">پس از ثبت وظیفه، برچسب‌ها به آن متصل می‌شوند.</p>}
                   </div>
                 </div>
               </div>
@@ -575,7 +556,7 @@ export default function TaskForm() {
           </div>
           <div className="work-form-footer">
             <span className="form-context">
-              {editing ? editing.code : "کد وظیفه خودکار ایجاد می‌شود."}
+              {editing?.code}
             </span>
             <div>
               <button

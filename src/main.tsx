@@ -1,4 +1,4 @@
-import {Notes,PersonnelPanel,Shared} from "./pages/Collaboration";
+import {PersonnelPanel,Shared} from "./pages/Collaboration";
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { Provider, useSelector } from "react-redux";
@@ -32,7 +32,8 @@ const Login = lazy(() => import("./pages/Login")),
   TaskForm = lazy(() => import("./pages/TaskForm")),
   TaskDetail = lazy(() => import("./pages/TaskDetail")),
   Calendar = lazy(() => import("./pages/Calendar")),
-  PersonalCalendar=lazy(()=>import("./pages/Meetings").then(m=>({default:m.PersonalCalendar}))),
+  Notes=lazy(()=>import("./pages/Notes")),
+  PersonalCalendar=lazy(()=>import("./pages/meetings/Calendar").then(m=>({default:m.PersonalCalendar}))),
   Meetings = lazy(() => import("./pages/Meetings")),
   Gantt = lazy(() => import("./pages/Gantt")),
   Kanban = lazy(() => import("./pages/Kanban")),

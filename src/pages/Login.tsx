@@ -63,11 +63,6 @@ export default function Login() {
         <h1 className="login-title">
           خوش آمدید
         </h1>
-        <p className="login-description">
-          {mode === "sms"
-            ? "ورود به حساب داخلی با نام کاربری یا شماره موبایل ثبت‌شده و کد پیامکی."
-            : "برای ورود، حساب کاربری و رمز عبور خود را وارد کنید."}
-        </p>
         {!demo && (
           <div
             className="login-methods"

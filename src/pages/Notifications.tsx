@@ -25,10 +25,6 @@ export default function Notifications() {
       {!window.isSecureContext && (
         <ErrorBox message="اعلان گوشی و سیستم به اتصال HTTPS معتبر نیاز دارد؛ سامانه را با نشانی امن باز کنید." />
       )}
-      <p className="text-sm text-slate-500">
-        در هر دستگاه، اعلان مرورگر را یک بار فعال کنید. در آیفون (iOS 16.4 به
-        بالا) ابتدا سامانه را با Add to Home Screen نصب و از آیکون آن باز کنید.
-      </p>
       {typeof Notification !== "undefined" && (
         <button
           className={secondary}
@@ -146,10 +142,6 @@ export default function Notifications() {
           بررسی دریافت اعلان مرورگر
         </button>
       )}
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        وضعیت واقعی صف ارسال، اجرای ماژول‌ها و خطاها هر ده ثانیه به‌روز می‌شود.
-        پذیرش توسط سرویس به معنی تحویل قطعی به گیرنده نیست.
-      </p>
       {actionError && <ErrorBox message={actionError} />}
       <div className="flex flex-wrap gap-2">
         {["", ...channels].map((c) => (

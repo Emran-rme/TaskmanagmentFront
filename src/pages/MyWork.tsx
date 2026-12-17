@@ -88,9 +88,6 @@ export default function MyWork() {
               سلام {user?.name}
             </p>
             <h1 className="text-2xl font-bold">کارهای من</h1>
-            <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-              کارهایی که به شما سپرده شده یا منتظر تصمیم شما هستند، در یک نگاه.
-            </p>
             <p className="mt-1 text-xs text-slate-500">
               شرکت فعال:{" "}
               {user?.company === "*" ? "همه شرکت‌های مجاز" : user?.company} ·{" "}
@@ -213,10 +210,6 @@ export default function MyWork() {
           <div role="status" className="px-6 py-14 text-center">
             <ClipboardCheck className="mx-auto mb-4 text-sky-500" size={34} />
             <h2 className="font-bold">کاری در این فهرست ندارید</h2>
-            <p className="mt-2 text-sm text-slate-500">
-              ارجاع‌های جدید در محدوده نقش و شرکت فعال، اینجا نمایش داده
-              می‌شوند.
-            </p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">

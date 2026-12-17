@@ -251,10 +251,6 @@ export default function Kanban() {
           </form>
         </Modal>
       )}
-      <p className="text-xs">
-        کارت‌ها را بکشید یا لیست کارت را انتخاب کنید. تکمیل رسمی وظیفه از مسیر
-        تحویل و ارزیابی انجام می‌شود.
-      </p>
       <div className="flex min-w-0 items-start gap-4 overflow-x-auto pb-4" aria-label="ستون‌های کانبان">
         {columns.map((column) => (
           <section

@@ -81,52 +81,27 @@ export default function Modules() {
             <Puzzle className="text-brand dark:text-sky-300" />
             مدیریت ماژول‌ها
           </h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            افزودن قابلیت‌ها و اتصال آن‌ها به گردش کار سازمان
-          </p>
         </div>
         <Link to="/settings" className={secondary}>
           <Settings2 size={17} />
           تنظیمات اعلان و گیرندگان
         </Link>
       </div>
-      <Card title="مسیر اجرای پیامک در گردش کار">
-        <div className="grid gap-3 md:grid-cols-3">
-          {[
-            "۱ · رویداد وظیفه یا یادآوری مهلت",
-            "۲ · ثبت اعلان در صف SQL",
-            "۳ · " + (activeDefinition?.name || "ماژول فعالی انتخاب نشده"),
-          ].map((t) => (
-            <div
-              key={t}
-              className="rounded-2xl border border-white/80 dark:border-white/10 bg-white/50 dark:bg-slate-800/50 p-4 text-sm text-navy dark:text-sky-50"
-            >
-              {t}
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xs leading-7 text-slate-500 dark:text-slate-400">
+      <Card title="وضعیت کانال‌های گردش کار">
+        <p>
+          پیامک ·{" "}
           {activeDefinition
-            ? data.smsWorkflowEnabled
-              ? "ماژول فعال به اعلان‌های گردش کار متصل است."
-              : "ماژول فعال است اما کانال پیامک در تنظیمات گردش کار خاموش است."
-            : "ماژول را از کاتالوگ اضافه کنید، تنظیمات را تکمیل و فعال کنید."}{" "}
-          فعال‌سازی، کانال پیامک گردش کار را روشن می‌کند. هر بار یک ماژول پیامکی
-          فعال است؛ در صورت خطا، ارسال به ارائه‌دهنده دیگری منتقل نمی‌شود.
+            ? activeDefinition.name +
+              (data.smsWorkflowEnabled ? " (فعال)" : " (غیرفعال)")
+            : "بدون ماژول فعال"}
         </p>
-      </Card>
-      <Card title="مسیر اجرای ایمیل در گردش کار">
-        <p className="text-sm leading-8 text-slate-600 dark:text-slate-300">
-          وظیفه، تخصیص پروژه و یادآوری ← صف اعلان‌ها ← ماژول SMTP
-        </p>
-        <p className="mt-3 text-xs leading-7 text-slate-500 dark:text-slate-400">
+        <p>
+          ایمیل ·{" "}
           {activeEmail
             ? data.emailWorkflowEnabled
-              ? "ماژول ایمیل فعال و به اعلان‌های گردش کار متصل است."
-              : "ماژول فعال است اما کانال ایمیل در تنظیمات گردش کار خاموش است."
-            : "ماژول اطلاع‌رسانی ایمیلی را اضافه کنید، تنظیمات SMTP را ذخیره و ارسال آزمایشی را بررسی کنید؛ سپس آن را فعال کنید."}{" "}
-          ایمیل و پیامک مستقل هستند. نتیجه ارسال و تلاش مجدد در مرکز اعلان‌ها
-          قابل پیگیری است.
+              ? "فعال"
+              : "غیرفعال"
+            : "بدون ماژول فعال"}
         </p>
       </Card>
       <div aria-live="polite">
@@ -138,15 +113,6 @@ export default function Modules() {
           </p>
         )}
       </div>
-      <Card title="ماژول‌های گردش کار">
-        <p className="text-sm leading-8 text-slate-600 dark:text-slate-300">
-          ماژول‌های آماده را از کاتالوگ اضافه کنید. برای هر ماژول گردش کار،
-          تنظیمات و رویدادهای دلخواه را انتخاب کنید؛ چند ماژول گردش کار
-          می‌توانند هم‌زمان فعال باشند. نتیجه اجرا و تلاش مجدد در مرکز اعلان‌ها
-          قابل پیگیری است. ماژول‌های جدید پس از پیاده‌سازی و استقرار، خودکار به
-          این کاتالوگ اضافه می‌شوند.
-        </p>
-      </Card>
       <div>
         <h2 className="mb-4 text-lg font-bold text-navy dark:text-sky-50">
           کاتالوگ ماژول‌ها
@@ -295,7 +261,6 @@ export function ModuleForm({
               {email && f.key === "startTls" ? (
                 <SettingsToggle
                   label="استفاده از اتصال امن"
-                  description="برای سرورهای SMTP دارای STARTTLS روشن باشد."
                   checked={values.startTls !== "false"}
                   onChange={(checked) => {
                     setValues((v) => ({ ...v, startTls: String(checked) }));
@@ -339,11 +304,6 @@ export function ModuleForm({
                   siteUrl={values.siteUrl || window.location.origin}
                 />
               )}
-            {f.hint && (
-              <p className="mt-2 text-xs leading-6 text-slate-500 dark:text-slate-400">
-                {f.hint}
-              </p>
-            )}
           </div>
         ))}
         {definition.capability === "workflow" && (
@@ -375,13 +335,6 @@ export function ModuleForm({
         )}
         <SettingsToggle
           label="فعال در گردش کار"
-          description={
-            definition.capability === "workflow"
-              ? "این ماژول برای رویدادهای انتخاب‌شده اجرا می‌شود؛ مستقل از کانال پیامک."
-              : email
-                ? "این ماژول برای ایمیل‌های وظیفه، تخصیص پروژه و یادآوری‌ها استفاده می‌شود؛ مستقل از پیامک."
-                : "این ماژول برای پیامک‌های تخصیص وظیفه، پروژه و یادآوری‌ها استفاده می‌شود."
-          }
           checked={enabled}
           onChange={(v) => {
             setEnabled(v);
@@ -437,18 +390,8 @@ export function ModuleForm({
             <Send size={16} />
             {email ? "ارسال ایمیل آزمایشی" : "ارسال پیامک آزمایشی"}
           </button>
-          <p className="text-xs leading-7 text-slate-500 dark:text-slate-400">
-            {email
-              ? "ابتدا تنظیمات را ذخیره کنید. ارسال آزمایشی واقعی است. ایمیل کاربران را در پرونده پرسنلی یا تنظیمات ← گیرندگان ثبت کنید."
-              : "ارسال آزمایشی واقعی است و ممکن است هزینه داشته باشد؛ ابتدا تنظیمات را ذخیره کنید. موبایل کاربران را در پرونده پرسنلی یا تنظیمات ← گیرندگان ثبت کنید."}
-          </p>
         </div>
-      ) : (
-        <p className="mt-5 text-xs leading-7 text-slate-500 dark:text-slate-400">
-          پس از ذخیره و فعال‌سازی، با انجام یکی از رویدادهای انتخاب‌شده اجرا
-          می‌شود. گزارش اجرا با عنوان این ماژول در مرکز اعلان‌ها ثبت می‌شود.
-        </p>
-      )}
+      ) : null}
     </Card>
   );
 }
@@ -544,9 +487,7 @@ function SmsTemplateEditor({
         }}
       />
       <fieldset className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-        <legend className="px-2 text-xs">
-          برای افزودن به محتوای این قالب، روی پارامتر کلیک کنید
-        </legend>
+        <legend className="px-2 text-xs">پارامترهای قالب</legend>
         <div className="flex flex-wrap gap-2">
           {smsParameterOptions.map(([key, title]) => (
             <button

@@ -38,9 +38,8 @@ import {
 const nav = [
   ["/", "میز کار", LayoutDashboard, "work"],
   ["/notes", "یادداشت‌ها", ClipboardList, "work"],
-  ["/personnel", "پرسنل", Database, "management"],
   ["/my-calendar", "تقویم", CalendarCheck2, "work"],
-  ["/meetings", "جلسات و صورت‌جلسات", CalendarCheck2, "work"],
+  ["/meetings", "مدیریت جلسات", CalendarCheck2, "work"],
   ["/inbox", "کارتابل وظایف", ClipboardList, "work"],
   ["/projects", "پروژه‌ها", FolderKanban, "work"],
   ["/tasks", "وظایف", ClipboardList, "work"],
@@ -176,7 +175,7 @@ export default function Layout() {
         <Link to="/" className="reference-brand">
           <span className="reference-mark hamrah-logo-surface"><img src={BRAND_ICON} alt="نشان همراه" width={58} height={58} /></span>
         </Link>
-        <nav id="main-navigation" aria-label="بخش‌های سامانه">
+        <nav tabIndex={0} id="main-navigation" aria-label="بخش‌های سامانه">
           {visibleNav.map(([path, label, Icon, group], index) => (
             <Fragment key={path}>
               {index > 0 && group !== visibleNav[index - 1][3] && (

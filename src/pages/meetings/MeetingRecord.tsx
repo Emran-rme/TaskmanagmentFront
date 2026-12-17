@@ -1,0 +1,194 @@
+import { CalendarDays, Eye, MapPin, UserRound, Video } from "lucide-react";
+import { fa, jalali } from "../../lib/jalali";
+import { agendaOf, modes, stamp, type Row, type Data } from "./model";
+export function MeetingRecord({
+  meeting: m,
+  data,
+  me,
+  readOnly,
+  allow,
+  action,
+}: {
+  meeting: Row;
+  data: Data;
+  me: number;
+  readOnly: boolean;
+  allow: (k: string) => boolean;
+  action: (k: "follow" | "approve", body: unknown) => void;
+}) {
+  const name = (id: number | null) =>
+    id ? data.people[id] || "کاربر " + id : "—";
+  const { draft, signatures, minutes, history } = m.doc;
+  const complete = signatures.length === draft.members.length;
+  return (
+    <>
+      <div className="record-heading">
+        <div>
+          <h2>{draft.title}</h2>
+          <p>{m.company}</p>
+        </div>
+        <span className="meeting-state live">{modes[draft.mode]}</span>
+      </div>
+      <dl className="record-meta">
+        <div>
+          <dt>
+            <CalendarDays />
+            تاریخ و ساعت
+          </dt>
+          <dd>
+            {draft.start && jalali(draft.start)}
+            <span dir="ltr">
+              {draft.start?.slice(11, 16)} – {draft.end?.slice(11, 16)}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <UserRound />
+            دبیر جلسه
+          </dt>
+          <dd>{name(draft.secretary)}</dd>
+        </div>
+        {draft.observer && (
+          <div>
+            <dt>
+              <Eye />
+              ناظر
+            </dt>
+            <dd>{name(draft.observer)}</dd>
+          </div>
+        )}
+        {draft.mode !== "online" && (
+          <div>
+            <dt>
+              <MapPin />
+              محل برگزاری
+            </dt>
+            <dd>{draft.place}</dd>
+          </div>
+        )}
+        {draft.mode !== "onsite" && (
+          <div>
+            <dt>
+              <Video />
+              جلسه آنلاین
+            </dt>
+            <dd>
+              <a href={draft.link} target="_blank" rel="noreferrer">
+                ورود به جلسه
+              </a>
+            </dd>
+          </div>
+        )}
+      </dl>
+      {draft.description && (
+        <p className="record-description">{draft.description}</p>
+      )}
+      <h3 className="record-members">
+        اعضا و امضاها{" "}
+        <small>
+          {fa(signatures.length)} از {fa(draft.members.length)} امضا
+        </small>
+      </h3>
+      <div className="meet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>عضو</th>
+              <th>شرکت</th>
+              <th>سمت</th>
+              <th>امضا</th>
+            </tr>
+          </thead>
+          <tbody>
+            {draft.members.map((id) => {
+              const s = signatures.find((x) => x.userId === id);
+              return (
+                <tr key={id}>
+                  <td>{name(id)}</td>
+                  <td>{data.contacts[id]?.company || m.company}</td>
+                  <td>{data.contacts[id]?.position}</td>
+                  <td>
+                    <span
+                      className={s ? "meeting-state live" : "meeting-state"}
+                    >
+                      {s ? stamp(s.signedAt) : "در انتظار امضا"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {agendaOf(draft).map((a, i) => {
+        const text = minutes.find((x) => x.agendaId === a.id);
+        return (
+          <article className="record-item" key={a.id}>
+            <h3>
+              <span>{fa(i + 1)}</span> {a.title}
+            </h3>
+            <small>
+              {a.presenter && "ارائه‌دهنده " + name(a.presenter)}{" "}
+              {a.minutes && " · " + a.minutes + " دقیقه"}
+            </small>
+            {text?.summary && <p>{text.summary}</p>}
+            {text?.decisions.map((r) => {
+              const updates = history.filter((h) => h.decisionId === r.id),
+                approved = updates.some((h) => h.approved);
+              return (
+                <section key={r.id}>
+                  <b>{r.text}</b>
+                  <p>
+                    {name(r.responsible)} · مهلت {jalali(r.due)} ·{" "}
+                    {approved ? "تأیید شده" : "باز"}
+                  </p>
+                  {updates.map((h, j) => (
+                    <p key={j}>
+                      {stamp(h.at)} · {name(h.secretary)} ·{" "}
+                      {h.approved ? "تأیید" : "پیگیری"} · {h.note}
+                    </p>
+                  ))}
+                  {!readOnly &&
+                    complete &&
+                    !approved &&
+                    draft.secretary === me &&
+                    (allow("follow") || allow("approve")) && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const button = (e.nativeEvent as SubmitEvent)
+                            .submitter;
+                          if (
+                            !(button instanceof HTMLButtonElement) ||
+                            (button.value !== "approve" &&
+                              button.value !== "follow")
+                          )
+                            return;
+                          action(button.value, {
+                            decisionId: r.id,
+                            note: new FormData(e.currentTarget).get("note"),
+                          });
+                        }}
+                      >
+                        <input name="note" placeholder="شرح پیگیری یا تأیید" />
+                        {allow("follow") && (
+                          <button value="follow">ثبت پیگیری</button>
+                        )}
+                        {allow("approve") && (
+                          <button value="approve">تأیید مصوبه</button>
+                        )}
+                      </form>
+                    )}
+                </section>
+              );
+            })}
+          </article>
+        );
+      })}
+      <small className="record-id">
+        شناسه جلسه <bdi>{m.id}</bdi>
+      </small>
+    </>
+  );
+}

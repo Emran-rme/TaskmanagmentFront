@@ -121,9 +121,6 @@ export default function Gantt() {
         </div>
       </div>
       <Card>
-        <p className="mb-5 text-xs text-slate-400">
-          بازه شروع تا مهلت هر وظیفه؛ بخش پررنگ نشان‌دهنده پیشرفت است.
-        </p>
         <div dir="rtl" className="overflow-x-auto pb-2">
           <div className="flex min-w-max flex-row-reverse">
             <div className="shrink-0" style={{ width }}>

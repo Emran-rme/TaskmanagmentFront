@@ -93,10 +93,6 @@ export default function PersonalTodos() {
           + افزودن کار شخصی
         </button>
       </div>
-      <p className="text-sm">
-        این فهرست خصوصی است و به پروژه وابسته نیست. یادآوری‌ها در مرکز اعلان‌ها
-        ثبت می‌شوند.
-      </p>
       {actionError && <ErrorBox message={actionError} />}
       {listForm && <TodoListForm list={listForm === "new" ? null : listForm} close={() => setListForm(null)} save={saveList} />}
       {deletingList && <Modal title="حذف فهرست" onClose={() => setDeletingList(null)} compact busy={isLoading}>
@@ -133,9 +129,6 @@ export default function PersonalTodos() {
           compact
           className="personal-todo-dialog"
         >
-          <p className="mb-5 text-xs leading-7 text-slate-500">
-            یک کار، یک قدم رو به جلو. یادآوری را در صورت نیاز تنظیم کنید.
-          </p>
           {actionError && <ErrorBox message={actionError} />}
           <form
             className="space-y-5"
@@ -216,10 +209,6 @@ export default function PersonalTodos() {
                   />
                 </label>
               </div>
-              <p className="mt-3 text-[11px] text-slate-500">
-                در صورت انتخاب تاریخ بدون ساعت، یادآوری برای ساعت ۰۹:۰۰ تنظیم
-                می‌شود.
-              </p>
             </div>
             <div className="personal-todo-form-footer">
               <button className={button} disabled={isLoading}>

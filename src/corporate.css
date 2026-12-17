@@ -255,3 +255,19 @@
   .mywork-row > div:nth-last-child(2) { grid-column:2; min-width:0; }
   .mywork-row > span:last-child { grid-column:2; }
 }
+
+/* Let navigation scroll independently below the fixed brand and drawer controls. */
+.reference-shell .reference-sidebar {height:100vh;height:100dvh;overflow:hidden}
+.reference-sidebar :is(.mobile-drawer-heading,.reference-brand){flex:none}
+.reference-sidebar #main-navigation {
+ flex:1 1 auto;min-height:0;align-content:start;grid-auto-rows:max-content;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#9bb0c2 transparent;scroll-padding-block:8px;
+ padding-bottom:max(12px,env(safe-area-inset-bottom))
+}
+.reference-sidebar #main-navigation:focus-visible {outline:2px solid #5aa1c7;outline-offset:2px}
+@media(min-width:768px) and (max-height:740px){
+ .reference-sidebar{padding-block:14px}
+ .reference-sidebar #main-navigation{gap:3px;margin-top:12px}
+ .reference-sidebar #main-navigation a{min-height:42px;padding-block:9px}
+}

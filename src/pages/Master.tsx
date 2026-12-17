@@ -107,9 +107,6 @@ export default function Master() {
           <h1 className="text-2xl font-bold text-navy dark:text-white">
             اطلاعات پایه
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            ساختار سازمانی، پرونده پرسنلی، کاربران و محدوده اختیارات
-          </p>
         </div>
         {tab !== "accounts" && tab !== "units" && (
           <button

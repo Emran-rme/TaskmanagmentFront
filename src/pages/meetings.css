@@ -660,3 +660,137 @@
     position: static;
   }
 }
+.meet .record-tools,
+.meet .record-heading,
+.meet .record-members,
+.meet .record-meta dt,
+.meet .record-item h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.meet .record-tools {
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.meet .record-heading,
+.meet .record-members {
+  justify-content: space-between;
+}
+.record-heading p,
+.record-id,
+.record-meta dt {
+  font-size: 12px;
+  color: var(--m-muted);
+}
+.record-heading h2 {
+  margin-bottom: 3px;
+}
+.record-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  border: 1px solid var(--m-border);
+  border-radius: 12px;
+  margin: 12px 0;
+  overflow: hidden;
+  background: var(--m-border);
+  gap: 1px;
+}
+.record-meta > div {
+  padding: 12px 16px;
+  background: var(--m-soft);
+}
+.record-meta dt svg {
+  width: 15px;
+  height: 15px;
+  color: var(--m-accent);
+}
+.record-meta dd {
+  font-size: 14px;
+  font-weight: 550;
+  margin-top: 5px;
+}
+.record-meta dd span {
+  display: inline-block;
+  margin-inline: 10px;
+  white-space: nowrap;
+}
+.meet .record-description {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid #8eb6cb;
+  color: #445f73;
+}
+.meet .record-item {
+  padding: 14px 0;
+  border-top: 1px solid var(--m-border);
+  margin-top: 14px;
+}
+.meet .record-item h3 {
+  margin: 0 0 8px;
+}
+.record-item h3 span {
+  color: var(--m-accent);
+  background: #e4f2f8;
+  border-radius: 7px;
+  min-width: 26px;
+  text-align: center;
+}
+.record-item form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.record-item p {
+  margin-top: 8px;
+}
+.meet .record-id {
+  display: block;
+  direction: rtl;
+  font-size: 11px;
+  margin: 10px 0;
+}
+.meet .meet-feedback:not(:empty) {
+  padding: 6px 0;
+  margin-bottom: 6px;
+}
+.meet .meet-feedback p {
+  margin: 0;
+}
+.meet .meet-feedback [role="status"] {
+  border-inline-start: 3px solid #2c926e;
+}
+@media (min-width: 700px) {
+  .record-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .meet .record-tools {
+    justify-content: start;
+  }
+  .meet .record-tools button:not([aria-haspopup]) {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .record-meta {
+    grid-template-columns: 1fr;
+  }
+  .record-meta > div {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+  }
+}
+@media print {
+  .record-meta {
+    break-inside: avoid;
+  }
+  .meet .record-id {
+    font-size: 9pt;
+  }
+}

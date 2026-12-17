@@ -181,10 +181,6 @@ export default function Projects() {
           >
             <div className="work-form-content" ref={contentRef}>
               {error && <ErrorBox message={error} />}
-              <p className="form-intro">
-                ابتدا مشخصات پروژه و افراد مسئول را تعیین کنید. منابع درخواست و
-                ظاهر پروژه در تنظیمات تکمیلی قرار دارند.
-              </p>
               <fieldset className="form-section" disabled={isLoading}>
                 <legend>مشخصات پروژه</legend>
                 <div className="form-grid">
@@ -257,10 +253,6 @@ export default function Projects() {
                     users={w.users}
                     defaultValue={editing?.requesterId}
                   />
-                  <p className="text-xs leading-6 text-slate-500 form-full">
-                    کد پروژه پس از ثبت به‌صورت خودکار تولید می‌شود. ناظر و
-                    درخواست‌کننده می‌توانند یک نفر یا دو نفر متفاوت باشند.
-                  </p>
                 </div>
               </fieldset>
               <fieldset className="form-section" disabled={isLoading}>
@@ -318,10 +310,6 @@ export default function Projects() {
                         ).join("\n")}
                       />
                     </Field>
-                    <p className="mt-2 text-xs text-slate-500">
-                      این مقادیر در فهرست منبع درخواست هنگام تعریف وظیفه نمایش
-                      داده می‌شوند.
-                    </p>
                   </div>
                   <Field label="رنگ کاور">
                     <input
@@ -353,9 +341,6 @@ export default function Projects() {
               </details>
             </div>
             <div className="work-form-footer">
-              <span className="form-context">
-                کد پروژه خودکار ایجاد می‌شود.
-              </span>
               <div>
                 <button
                   type="button"

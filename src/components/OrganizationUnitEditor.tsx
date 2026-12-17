@@ -72,9 +72,6 @@ export default function OrganizationUnitEditor({
   return (
     <>
       <Card title="ساختار سازمانی">
-        <p className="mb-4 text-sm text-slate-500">
-          برای مشاهده و ویرایش اطلاعات، واحد را انتخاب کنید.
-        </p>
         {navigator}
       </Card>
       {open && (

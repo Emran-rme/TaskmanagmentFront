@@ -72,10 +72,6 @@ export default function Organization() {
           <h1 className="text-2xl font-bold text-navy dark:text-white">
             هولدینگ و شرکت‌های تابعه
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            شرکت را از درخت انتخاب کنید؛ سپس پروژه و مسئول انجام وظیفه را مشخص
-            کنید.
-          </p>
         </div>
         {actor?.role === "Admin" && (
           <Link to="/master" className={secondary}>
