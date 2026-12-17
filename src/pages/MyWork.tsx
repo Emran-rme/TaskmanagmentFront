@@ -80,16 +80,12 @@ export default function MyWork() {
   const pages = Math.max(1, Math.ceil(filtered.length / 20));
   const current = Math.min(page, pages);
   return (
-    <div className="space-y-6">
+    <div className="inbox-page">
       <section className="mywork-hero rounded-2xl border border-sky-200 bg-gradient-to-l from-sky-50 via-white to-indigo-50 p-6 dark:border-slate-700 dark:from-slate-800 dark:via-slate-900 dark:to-indigo-950">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">
-              سلام {user?.name}
-            </p>
             <h1 className="text-2xl font-bold">کارهای من</h1>
             <p className="mt-1 text-xs text-slate-500">
-              شرکت فعال:{" "}
               {user?.company === "*" ? "همه شرکت‌های مجاز" : user?.company} ·{" "}
               {jalali(data.today)}
             </p>
@@ -101,14 +97,15 @@ export default function MyWork() {
         <div className="mywork-summary mt-6 grid gap-3 sm:grid-cols-3">
           {[
             ["all", "کار باز", data.total, ListTodo],
-            ["reviews", "منتظر بررسی شما", reviews, ClipboardCheck],
-            ["overdue", "نیازمند پیگیری سررسید", data.overdue, Clock3],
+            ["reviews", "نیازمند بررسی", reviews, ClipboardCheck],
+            ["overdue", "با تأخیر", data.overdue, Clock3],
           ].map(([key, label, count, Icon]) => {
             const Symbol = Icon as typeof ListTodo;
             return (
               <button
                 type="button"
                 key={String(key)}
+                aria-pressed={activeTab === key}
                 onClick={() => {
                   setTab(key === "reviews" || key === "overdue" ? key : "all");
                   setPage(1);
@@ -146,7 +143,7 @@ export default function MyWork() {
                   {key === "all" && sameTasks && data.total > 0
                     ? "وظایف من"
                     : label}{" "}
-                  · {fa(groups[key].length)}
+                  <small>{fa(groups[key].length)}</small>
                 </button>
               ))}
           </div>
@@ -264,13 +261,36 @@ export default function MyWork() {
             </div>
           )}
         </div>
-        <div aria-live="polite" className="px-4 pt-3 text-xs text-slate-500">
+        <div
+          aria-live="polite"
+          className={
+            search || selectedTagId || isFetching
+              ? "px-4 pt-3 text-xs text-slate-500"
+              : "sr-only"
+          }
+        >
           {fa(filtered.length)} مورد {isFetching && "· در حال به‌روزرسانی…"}
         </div>
         {!filtered.length ? (
           <div role="status" className="px-6 py-14 text-center">
             <ClipboardCheck className="mx-auto mb-4 text-sky-500" size={34} />
-            <h2 className="font-bold">کاری در این فهرست ندارید</h2>
+            <h2 className="font-bold">
+              {search || selectedTagId
+                ? "نتیجه‌ای پیدا نشد"
+                : "کاری در این فهرست ندارید"}
+            </h2>
+            {(search || selectedTagId) && (
+              <button
+                className="reset-filters"
+                onClick={() => {
+                  setSearch("");
+                  setSelectedTagId(null);
+                  setPage(1);
+                }}
+              >
+                پاک کردن جستجو
+              </button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">

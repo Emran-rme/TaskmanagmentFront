@@ -1,4 +1,4 @@
-import {PersonnelPanel,Shared} from "./pages/Collaboration";
+import { PersonnelPanel, Shared } from "./pages/Collaboration";
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { Provider, useSelector } from "react-redux";
@@ -10,10 +10,11 @@ import {
   useLocation,
 } from "react-router-dom";
 import { store, RootState } from "./store";
-import Layout from "./components/Layout";
+import { classicView, prefersClassic } from "./lib/appearance";
+const Layout = lazy(() =>
+  classicView ? import("./classic/Layout") : import("./components/Layout"),
+);
 import { Loading } from "./components/ui";
-import "./index.css";
-import "./corporate.css";
 import { safeReturnTo, authDestination } from "./lib/returnTo";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -22,23 +23,43 @@ if ("serviceWorker" in navigator)
 const ContextSelect = lazy(() => import("./pages/ContextSelect"));
 const Workflows = lazy(() => import("./pages/Workflows"));
 const Organization = lazy(() => import("./pages/Organization"));
-const MyWork = lazy(() => import("./pages/MyWork"));
+const MyWork = lazy(() =>
+  classicView ? import("./classic/MyWork") : import("./pages/MyWork"),
+);
 const PersonalTodos = lazy(() => import("./pages/PersonalTodos"));
 const Master = lazy(() => import("./pages/Master"));
 const ProjectWorkspace = lazy(() => import("./pages/ProjectWorkspace"));
 const Login = lazy(() => import("./pages/Login")),
-  Dashboard = lazy(() => import("./pages/Dashboard")),
-  Tasks = lazy(() => import("./pages/Tasks")),
+  Dashboard = lazy(() =>
+    classicView ? import("./classic/Dashboard") : import("./pages/Dashboard"),
+  ),
+  Tasks = lazy(() =>
+    classicView ? import("./classic/Tasks") : import("./pages/Tasks"),
+  ),
   TaskForm = lazy(() => import("./pages/TaskForm")),
-  TaskDetail = lazy(() => import("./pages/TaskDetail")),
+  TaskDetail = lazy(() =>
+    classicView ? import("./classic/TaskDetail") : import("./pages/TaskDetail"),
+  ),
   Calendar = lazy(() => import("./pages/Calendar")),
-  Notes=lazy(()=>import("./pages/Notes")),
-  PersonalCalendar=lazy(()=>import("./pages/meetings/Calendar").then(m=>({default:m.PersonalCalendar}))),
-  Meetings = lazy(() => import("./pages/Meetings")),
+  Notes = lazy(() => import("./pages/Notes")),
+  PersonalCalendar = lazy(() =>
+    import("./pages/meetings/Calendar").then((m) => ({
+      default: m.PersonalCalendar,
+    })),
+  ),
+  Meetings = lazy(() =>
+    classicView ? import("./classic/Meetings") : import("./pages/Meetings"),
+  ),
   Gantt = lazy(() => import("./pages/Gantt")),
   Kanban = lazy(() => import("./pages/Kanban")),
-  Notifications = lazy(() => import("./pages/Notifications")),
-  Projects = lazy(() => import("./pages/Projects")),
+  Notifications = lazy(() =>
+    classicView
+      ? import("./classic/Notifications")
+      : import("./pages/Notifications"),
+  ),
+  Projects = lazy(() =>
+    classicView ? import("./classic/Projects") : import("./pages/Projects"),
+  ),
   Users = lazy(() => import("./pages/Users")),
   Settings = lazy(() => import("./pages/Settings")),
   Modules = lazy(() => import("./pages/Modules")),
@@ -47,6 +68,11 @@ function Protected() {
   const { token, user } = useSelector((s: RootState) => s.auth);
   const location = useLocation();
   const target = safeReturnTo(location.pathname);
+  const switchView = !!user && classicView !== prefersClassic(user.id);
+  React.useEffect(() => {
+    if (switchView) window.location.reload();
+  }, [switchView]);
+  if (switchView) return <Loading fullScreen />;
   if (!token)
     return <Navigate to={authDestination("/login", target)} replace />;
   if (user?.contextRequired)
@@ -88,7 +114,8 @@ function App() {
           <Route path="shared/:id" element={<Shared />} />
           <Route path="notes" element={<Notes />} />
           <Route path="personnel" element={<PersonnelPanel />} />
-          <Route path="my-calendar" element={<PersonalCalendar/>}/><Route path="meetings/:reportId/report" element={<Meetings/>}/>
+          <Route path="my-calendar" element={<PersonalCalendar />} />
+          <Route path="meetings/:reportId/report" element={<Meetings />} />
           <Route path="meetings" element={<Meetings />} />
           <Route path="gantt" element={<Gantt />} />
           <Route path="kanban" element={<Kanban />} />

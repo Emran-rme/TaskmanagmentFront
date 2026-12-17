@@ -16,12 +16,12 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { api, can, type RootState } from "../store";
 import { notifyError } from "../lib/toasts";
 import { toast } from "react-toastify";
+import { jalali } from "../lib/jalali";
 import { normalize } from "../lib/personnel";
 import { newMeeting } from "../lib/meetingDraft";
 import {
   meetingStage,
   type MeetingAction,
-  time,
   type Data,
   type Row,
 } from "./meetings/model";
@@ -29,7 +29,6 @@ import { Editor, CompanyTree } from "./meetings/Editor";
 import { Minutes } from "./meetings/Minutes";
 import { MeetingRecord } from "./meetings/MeetingRecord";
 import { Month, meetingEvents } from "./meetings/Calendar";
-import "./meetings.css";
 export default function Meetings() {
   const dispatch = useDispatch();
   const { user, token } = useSelector((s: RootState) => s.auth);
@@ -325,7 +324,7 @@ export default function Meetings() {
                 )}
               </div>
             ) : (
-              <div className="meet-scroll">
+              <div className="meet-scroll meeting-list">
                 <table>
                   <thead>
                     <tr>
@@ -348,15 +347,35 @@ export default function Meetings() {
                           </small>
                         </td>
                         <td>
-                          {time(m.doc.draft.start)} تا{" "}
-                          {m.doc.draft.end?.slice(11, 16) || "—"}
+                          {m.doc.draft.start ? (
+                            <span className="meeting-schedule">
+                              <bdi dir="ltr">
+                                {jalali(m.doc.draft.start.slice(0, 10))}
+                              </bdi>
+                              <span>
+                                از{" "}
+                                <bdi dir="ltr">
+                                  {m.doc.draft.start.slice(11, 16)}
+                                </bdi>{" "}
+                                تا{" "}
+                                <bdi dir="ltr">
+                                  {m.doc.draft.end?.slice(11, 16) || "—"}
+                                </bdi>
+                              </span>
+                            </span>
+                          ) : (
+                            "تعیین نشده"
+                          )}
                         </td>
                         <td>
                           <span
                             className={
-                              m.published
-                                ? "meeting-state live"
-                                : "meeting-state"
+                              !m.published
+                                ? "meeting-state"
+                                : m.doc.signatures.length ===
+                                    m.doc.draft.members.length
+                                  ? "meeting-state live"
+                                  : "meeting-state pending"
                             }
                           >
                             {meetingStage(m)}

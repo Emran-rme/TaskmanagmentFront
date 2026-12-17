@@ -12,11 +12,15 @@ import type { Task } from "../lib/types";
 import { jalali, fa } from "../lib/jalali";
 import { notifyError } from "../lib/toasts";
 export const input =
-  "ui-input w-full rounded-2xl border border-white/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/80 px-3 py-2.5 text-sm text-navy dark:text-sky-50 shadow-sm outline-none focus:border-brand focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-800";
+  "ui-input w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-500/25 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400";
+const control =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 export const button =
-  "ui-button inline-flex items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-600/15 transition hover:bg-sky-700 disabled:opacity-40";
+  control +
+  " ui-button border-transparent bg-sky-700 text-white hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-700";
 export const secondary =
-  "ui-secondary inline-flex items-center justify-center gap-2 rounded-2xl border border-white/80 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 px-4 py-2 text-sm text-navy dark:text-sky-50 shadow-sm backdrop-blur-xl hover:bg-white dark:hover:bg-slate-800";
+  control +
+  " ui-secondary border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
 export function Card({
   children,
   title,
@@ -31,7 +35,7 @@ export function Card({
   return (
     <section
       className={
-        "ui-card rounded-md border border-white/60 dark:border-white/10 bg-white/50 dark:bg-slate-800/50 p-5 shadow-xl shadow-slate-500/5 backdrop-blur-xl lg:p-6 " +
+        "ui-card rounded-2xl border border-slate-200 bg-white p-5 text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 " +
         className
       }
     >
@@ -107,7 +111,13 @@ export function Progress({ value }: { value: number }) {
     </div>
   );
 }
-export function TaskCard({ task, draggable }: { task: Task; draggable?: boolean }) {
+export function TaskCard({
+  task,
+  draggable,
+}: {
+  task: Task;
+  draggable?: boolean;
+}) {
   return (
     <Link
       to={"/tasks/" + task.id}
@@ -132,7 +142,12 @@ export function TaskCard({ task, draggable }: { task: Task; draggable?: boolean 
 }
 export function Loading({ fullScreen = false }: { fullScreen?: boolean }) {
   return (
-    <div className={`loading-placeholder${fullScreen ? " loading-placeholder--screen" : ""}`} role="status" aria-live="polite" aria-label="در حال دریافت اطلاعات">
+    <div
+      className={`loading-placeholder${fullScreen ? " loading-placeholder--screen" : ""}`}
+      role="status"
+      aria-live="polite"
+      aria-label="در حال دریافت اطلاعات"
+    >
       <div className="loading-skeleton" aria-hidden="true">
         <span className="loading-skeleton-heading" />
         <span className="loading-skeleton-line" />
@@ -140,13 +155,18 @@ export function Loading({ fullScreen = false }: { fullScreen?: boolean }) {
         <span className="loading-skeleton-line" />
       </div>
       <div className="loading-veil">
-        <div className="loading-indicator"><span className="loading-spinner" aria-hidden="true" />در حال دریافت اطلاعات…</div>
+        <div className="loading-indicator">
+          <span className="loading-spinner" aria-hidden="true" />
+          در حال دریافت اطلاعات…
+        </div>
       </div>
     </div>
   );
 }
 export function ErrorBox({ message }: { message: string }) {
-  useEffect(() => { notifyError(message); }, [message]);
+  useEffect(() => {
+    notifyError(message);
+  }, [message]);
   return (
     <p
       role="alert"

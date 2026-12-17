@@ -177,9 +177,9 @@ export default function TaskActivity({
     );
   }
   return (
-    <section className="task-activity" aria-label="لاگ فعالیت‌ها">
+    <section className="task-activity" aria-label="تاریخچه و گفت‌وگو">
       <header className="task-panel-heading">
-        <h2>لاگ فعالیت‌ها</h2>
+        <h2>تاریخچه و گفت‌وگو</h2>
         <span>{fa(entries.length)} فعالیت</span>
       </header>
       <div className="task-activity-feed" ref={feed} aria-live="polite">
@@ -302,7 +302,7 @@ export default function TaskActivity({
             </p>
           )}
           <label className="text-sm font-semibold" htmlFor="activity-comment">
-            نظر خود را بنویسید…
+            گفت‌وگو با اعضا
           </label>
           <textarea
             id="activity-comment"
@@ -313,7 +313,7 @@ export default function TaskActivity({
             disabled={isLoading || !!pendingReport}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="اینجا نظر خود را وارد کنید…"
+            placeholder="متن پیام…"
           />
           <details className="activity-mentions">
             <summary>

@@ -1,0 +1,118 @@
+.grant-box {
+  border: 1px solid #dce5eb;
+  border-radius: 14px;
+  background: white;
+  color: #1b364c;
+  font-size: 13px;
+  overflow: hidden;
+}
+.grant-tools,
+.grant-tools label,
+.grant-box summary,
+.grant-box details label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.grant-tools {
+  padding: 10px;
+  flex-wrap: wrap;
+  background: #f5f8fa;
+}
+.grant-tools label {
+  flex: 1 1 155px;
+  background: white;
+  border: 1px solid #dce5eb;
+  border-radius: 9px;
+  padding: 0 10px;
+}
+.grant-box .grant-tools input[type="search"] {
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  height: 38px;
+  outline-offset: 1px;
+}
+.grant-box .grant-tools button {
+  border: 1px solid #dce5eb;
+  background: white;
+  padding: 8px 12px;
+  border-radius: 9px;
+  color: #24546a;
+}
+.grant-box .grant-tools button[aria-pressed="true"] {
+  color: white;
+  background: #176879;
+}
+.grant-box summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 13px 15px;
+  font-weight: 650;
+  border-top: 1px solid #e8eef2;
+}
+.grant-box details[open] summary {
+  background: #eff8f8;
+  color: #126276;
+}
+.grant-box details[open] summary svg {
+  transform: rotate(180deg);
+}
+.grant-box small {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: #4f697f;
+  font-weight: 500;
+}
+.grant-box details > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 0 22px;
+  padding: 4px 16px;
+}
+.grant-box details label {
+  justify-content: space-between;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf2f5;
+}
+.grant-box label input[role="switch"] {
+  appearance: none;
+  display: block;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 21px;
+  border-radius: 30px;
+  border: 0;
+  background: #a5b3bf;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s;
+}
+.grant-box input[role="switch"]:before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  background: white;
+  box-shadow: 0 1px 3px #18394e33;
+  transition: transform 0.15s;
+}
+.grant-box label input[role="switch"]:checked {
+  background: #087e79;
+}
+.grant-box input[role="switch"]:checked:before {
+  transform: translateX(15px);
+}
+.grant-box p {
+  margin: 10px;
+  padding: 10px;
+  color: #854c10;
+  background: #fff8e7;
+  border-radius: 8px;
+}

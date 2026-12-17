@@ -15,7 +15,6 @@ import {
 import WorkflowNodeDrawer from "../components/WorkflowNodeDrawer";
 import DeleteWorkflowDialog from "../components/DeleteWorkflowDialog";
 import WorkflowStageIcon from "../components/WorkflowStageIcon";
-import "../workflow.css";
 import { randomUuid } from "../lib/uuid";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";

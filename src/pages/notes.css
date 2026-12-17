@@ -1,245 +1,162 @@
 .notebook,
 .note-dialog {
-  min-width: 0;
-  color: var(--ink, #183651);
-  font-size: 14px;
-  line-height: 1.85;
+  @apply min-w-0 text-ink text-[14px] leading-[1.85];
 }
 .notes-bar,
 .notes-bar > div,
 .note-actions,
 .notes-bar label,
 .note-people label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  @apply flex items-center gap-2 flex-wrap;
 }
 .notes-bar,
 .notes-grid article,
 .notes-empty {
-  background: var(--surface, #fff);
-  border: 1px solid var(--line, #dbe4ed);
-  border-radius: 14px;
+  @apply bg-surface border border-line rounded-[14px];
 }
 .notes-bar {
-  padding: 12px 16px;
-  margin-bottom: 16px;
+  @apply py-3 px-4 mb-4;
 }
 .notes-bar > div {
-  gap: 4px;
-  margin-inline-end: auto;
+  @apply gap-1 me-auto;
 }
 .notebook button:not(.note-preview),
 .note-dialog button:not(.app-modal-head button) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  border-radius: 8px;
-  color: var(--muted, #597384);
-  padding: 5px 11px;
-  font-size: 13px;
-  font-weight: 550;
+  @apply inline-flex items-center justify-center gap-1.5 min-h-9 rounded-[8px] text-muted py-[5px] px-[11px] text-[13px] font-[550];
 }
 .notebook button:not(.note-preview):hover,
 .note-actions button:hover,
 .notes-bar button[aria-pressed="true"]:not(.note-preview) {
-  background: #e8f3fa;
-  color: #185980;
+  @apply bg-tint text-brand;
 }
 .notebook button.note-primary:not(.note-preview),
 .note-dialog button.note-primary:not(.app-modal-head button) {
-  background: #22678e;
-  color: white;
-  padding-inline: 15px;
+  @apply bg-[#22678e] text-white px-[15px];
 }
 .notes-bar label,
 .note-dialog :is(input:not([type="checkbox"]), textarea) {
-  border: 1px solid var(--line, #dbe4ed);
-  border-radius: 8px;
-  padding: 6px 10px;
-  background: var(--surface, #fff);
+  @apply border border-line rounded-[8px] py-1.5 px-2.5 bg-surface;
 }
 .notes-bar label {
-  flex-wrap: nowrap;
-  min-width: 0;
-  width: min(100%, 290px);
-  color: var(--muted);
+  @apply flex-nowrap min-w-0 w-[min(100%,_290px)] text-muted;
 }
 .notes-bar input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  font-size: 13px;
-  outline: none;
+  @apply w-full min-w-0 border-0 bg-transparent text-[13px] [outline:none];
 }
 .notes-bar label:focus-within,
 .notebook button:focus-visible,
 .note-dialog :focus-visible {
-  outline: 2px solid #388bbd;
-  outline-offset: 2px;
+  @apply [outline:2px_solid_#388bbd] [outline-offset:2px];
 }
 .notes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 16px;
+  @apply grid grid-cols-[repeat(auto-fill,_minmax(min(100%,_330px),_1fr))] gap-4;
 }
 .notes-grid article {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  @apply min-w-0 flex flex-col overflow-hidden;
 }
 .notes-grid article:hover {
-  border-color: #97b5c9;
+  @apply border-[#97b5c9];
 }
 .note-preview {
-  display: block;
-  text-align: start;
-  padding: 17px 18px 14px;
-  overflow-wrap: anywhere;
-  width: 100%;
-  margin-bottom: auto;
+  @apply block text-start [padding:17px_18px_14px] [overflow-wrap:anywhere] w-full mb-auto;
 }
 .note-preview > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
+  @apply flex items-center gap-1.5 text-[12px] text-muted;
 }
 .note-preview time {
-  margin-inline-start: auto;
-  white-space: nowrap;
+  @apply ms-auto whitespace-nowrap;
 }
 .note-preview strong,
 .note-content h2 {
-  display: block;
-  font-size: 16px;
-  font-weight: 650;
-  margin: 10px 0 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @apply block text-[16px] font-[650] [margin:10px_0_4px] overflow-hidden text-ellipsis whitespace-nowrap;
 }
 .note-preview p,
 .note-content p {
-  color: var(--muted);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  @apply text-muted whitespace-pre-wrap [overflow-wrap:anywhere];
 }
 .note-preview p {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 3.7em;
+  @apply [display:-webkit-box] [-webkit-line-clamp:4] [-webkit-box-orient:vertical] overflow-hidden min-h-[3.7em];
 }
 .notes-grid .note-actions {
-  border-top: 1px solid var(--line);
-  margin: 0 12px;
-  padding: 6px 0;
-  gap: 0;
+  @apply border-t border-t-line my-0 mx-3 py-1.5 px-0 gap-0;
 }
 .notes-grid .note-actions button:not(.note-preview) {
-  font-size: 12px;
-  padding: 5px 8px;
+  @apply text-[12px] py-[5px] px-2;
 }
 .notes-grid .note-actions .note-delete {
-  margin-inline-start: auto;
+  @apply ms-auto;
 }
 .notes-grid .note-actions .note-delete:hover {
-  background: #fff1f0;
-  color: #b63333;
+  @apply bg-[var(--danger-bg)] text-[var(--danger)];
 }
 .notes-empty {
-  text-align: center;
-  padding: 36px;
-  color: var(--muted);
+  @apply text-center p-9 text-muted;
 }
 .notes-empty svg {
-  margin: 0 auto 10px;
+  @apply [margin:0_auto_10px];
 }
 .note-dialog.app-modal {
-  width: min(590px, calc(100vw - 24px));
-  border-radius: 14px;
+  @apply w-[min(590px,_calc(100vw_-_24px))] rounded-[14px];
 }
 .note-dialog fieldset {
-  min-width: 0;
+  @apply min-w-0;
 }
 .note-dialog form > label,
 .note-share,
 .note-dialog form {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
+  @apply grid gap-3 min-w-0;
 }
 .note-dialog form > label {
-  gap: 5px;
+  @apply gap-[5px];
 }
 .note-dialog :is(input:not([type="checkbox"]), textarea) {
-  width: 100%;
-  min-width: 0;
+  @apply w-full min-w-0;
 }
 .note-dialog .note-content h2 {
-  white-space: normal;
-  margin-top: 0;
+  @apply [white-space:normal] mt-0;
 }
 .note-content,
 .note-share {
-  overflow-wrap: anywhere;
+  @apply [overflow-wrap:anywhere];
 }
 .note-content p {
-  margin-top: 16px;
-  color: inherit;
+  @apply mt-4 text-inherit;
 }
 .note-people {
-  max-height: 34vh;
-  overflow: auto;
+  @apply max-h-[34vh] overflow-auto;
 }
 .note-people label {
-  cursor: pointer;
-  padding: 7px;
-  border-bottom: 1px solid var(--line);
+  @apply cursor-pointer p-[7px] border-b border-b-line;
 }
 .note-people input {
-  accent-color: #21638a;
+  @apply accent-[#21638a];
 }
 .note-people bdi {
-  margin-inline-start: auto;
-  color: var(--muted);
+  @apply ms-auto text-muted;
 }
 :is(.note-dialog, .notebook) [role="alert"] {
-  padding: 10px;
-  background: #fff2eb;
-  color: #903510;
+  @apply p-2.5 bg-[var(--warn-bg)] text-[var(--warn)];
 }
 @media (max-width: 680px) {
   .notes-bar {
-    padding: 10px;
+    @apply p-2.5;
   }
   .notes-bar > div {
-    width: 100%;
+    @apply w-full;
   }
   .notes-bar button[aria-pressed] {
-    flex: auto;
+    @apply flex-auto;
   }
   .notes-bar label {
-    width: 100%;
+    @apply w-full;
   }
   .notes-bar .note-primary {
-    flex: 1;
+    @apply flex-1;
   }
   .notes-grid {
-    gap: 12px;
+    @apply gap-3;
   }
 }
 .notebook .note-saved {
-  display: block;
-  color: #18704e;
-  margin: 0 0 12px;
-  font-size: 13px;
+  @apply block text-[var(--ok)] [margin:0_0_12px] text-[13px];
 }

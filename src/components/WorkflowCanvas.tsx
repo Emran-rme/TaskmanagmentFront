@@ -14,7 +14,6 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import "../workflow.css";
 import WorkflowStageIcon from "./WorkflowStageIcon";
 import { Settings2 } from "lucide-react";
 import {

@@ -1,0 +1,245 @@
+.notebook,
+.note-dialog {
+  min-width: 0;
+  color: var(--ink, #183651);
+  font-size: 14px;
+  line-height: 1.85;
+}
+.notes-bar,
+.notes-bar > div,
+.note-actions,
+.notes-bar label,
+.note-people label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.notes-bar,
+.notes-grid article,
+.notes-empty {
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #dbe4ed);
+  border-radius: 14px;
+}
+.notes-bar {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.notes-bar > div {
+  gap: 4px;
+  margin-inline-end: auto;
+}
+.notebook button:not(.note-preview),
+.note-dialog button:not(.app-modal-head button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border-radius: 8px;
+  color: var(--muted, #597384);
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.notebook button:not(.note-preview):hover,
+.note-actions button:hover,
+.notes-bar button[aria-pressed="true"]:not(.note-preview) {
+  background: #e8f3fa;
+  color: #185980;
+}
+.notebook button.note-primary:not(.note-preview),
+.note-dialog button.note-primary:not(.app-modal-head button) {
+  background: #22678e;
+  color: white;
+  padding-inline: 15px;
+}
+.notes-bar label,
+.note-dialog :is(input:not([type="checkbox"]), textarea) {
+  border: 1px solid var(--line, #dbe4ed);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--surface, #fff);
+}
+.notes-bar label {
+  flex-wrap: nowrap;
+  min-width: 0;
+  width: min(100%, 290px);
+  color: var(--muted);
+}
+.notes-bar input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  outline: none;
+}
+.notes-bar label:focus-within,
+.notebook button:focus-visible,
+.note-dialog :focus-visible {
+  outline: 2px solid #388bbd;
+  outline-offset: 2px;
+}
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+}
+.notes-grid article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.notes-grid article:hover {
+  border-color: #97b5c9;
+}
+.note-preview {
+  display: block;
+  text-align: start;
+  padding: 17px 18px 14px;
+  overflow-wrap: anywhere;
+  width: 100%;
+  margin-bottom: auto;
+}
+.note-preview > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.note-preview time {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.note-preview strong,
+.note-content h2 {
+  display: block;
+  font-size: 16px;
+  font-weight: 650;
+  margin: 10px 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-preview p,
+.note-content p {
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-preview p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 3.7em;
+}
+.notes-grid .note-actions {
+  border-top: 1px solid var(--line);
+  margin: 0 12px;
+  padding: 6px 0;
+  gap: 0;
+}
+.notes-grid .note-actions button:not(.note-preview) {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.notes-grid .note-actions .note-delete {
+  margin-inline-start: auto;
+}
+.notes-grid .note-actions .note-delete:hover {
+  background: #fff1f0;
+  color: #b63333;
+}
+.notes-empty {
+  text-align: center;
+  padding: 36px;
+  color: var(--muted);
+}
+.notes-empty svg {
+  margin: 0 auto 10px;
+}
+.note-dialog.app-modal {
+  width: min(590px, calc(100vw - 24px));
+  border-radius: 14px;
+}
+.note-dialog fieldset {
+  min-width: 0;
+}
+.note-dialog form > label,
+.note-share,
+.note-dialog form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.note-dialog form > label {
+  gap: 5px;
+}
+.note-dialog :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.note-dialog .note-content h2 {
+  white-space: normal;
+  margin-top: 0;
+}
+.note-content,
+.note-share {
+  overflow-wrap: anywhere;
+}
+.note-content p {
+  margin-top: 16px;
+  color: inherit;
+}
+.note-people {
+  max-height: 34vh;
+  overflow: auto;
+}
+.note-people label {
+  cursor: pointer;
+  padding: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.note-people input {
+  accent-color: #21638a;
+}
+.note-people bdi {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+:is(.note-dialog, .notebook) [role="alert"] {
+  padding: 10px;
+  background: #fff2eb;
+  color: #903510;
+}
+@media (max-width: 680px) {
+  .notes-bar {
+    padding: 10px;
+  }
+  .notes-bar > div {
+    width: 100%;
+  }
+  .notes-bar button[aria-pressed] {
+    flex: auto;
+  }
+  .notes-bar label {
+    width: 100%;
+  }
+  .notes-bar .note-primary {
+    flex: 1;
+  }
+  .notes-grid {
+    gap: 12px;
+  }
+}
+.notebook .note-saved {
+  display: block;
+  color: #18704e;
+  margin: 0 0 12px;
+  font-size: 13px;
+}

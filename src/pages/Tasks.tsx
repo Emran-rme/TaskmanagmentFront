@@ -6,7 +6,7 @@ import TaskTree from "../components/TaskTree";
 import { useProjectWorkspace } from "../lib/useProjectWorkspace";
 import { useState } from "react";
 import DeleteButton from "../components/DeleteButton";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Download, Plus, Search, ArrowUpDown } from "lucide-react";
 import { useWorkspaceQuery } from "../store";
 import {
@@ -18,10 +18,38 @@ import {
   Progress,
   Loading,
 } from "../components/ui";
-import { jalali, fa } from "../lib/jalali";
+import { taskScope, scopes } from "../lib/taskScope";
+import { iso, jalali, fa } from "../lib/jalali";
 import { Task, assignedIds, assignedNames } from "../lib/types";
 export default function Tasks() {
   const { projectId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const scope = params.get("scope");
+  const activeScope =
+    scope && Object.prototype.hasOwnProperty.call(scopes, scope)
+      ? (scope as keyof typeof scopes)
+      : null;
+  const project = projectId || params.get("project") || "";
+  const today = iso(new Date());
+  function updateFilter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+    P(1);
+  }
+  function clearFilters() {
+    S("");
+    SS("");
+    SP("");
+    SU("");
+    setTagIds([]);
+    P(1);
+    const next = new URLSearchParams(params);
+    next.delete("scope");
+    next.delete("project");
+    setParams(next, { replace: true });
+  }
   const [tagIds, setTagIds] = useState<string[]>([]);
   const { data: tagData } = useTagsQuery();
   const actor = useSelector((s: RootState) => s.auth.user);
@@ -30,7 +58,6 @@ export default function Tasks() {
   const [search, S] = useState(""),
     [status, SS] = useState(""),
     [priority, SP] = useState(""),
-    [project, SPr] = useState(""),
     [user, SU] = useState(""),
     [page, P] = useState(1),
     [sort, Sort] = useState<keyof Task>("due"),
@@ -47,6 +74,7 @@ export default function Tasks() {
   const rows = w.tasks
     .filter(
       (t) =>
+        (!activeScope || taskScope(t, today) === activeScope) &&
         matchesTags(t.id, tagIds, tagData?.taskTags || []) &&
         (!status || t.status === status) &&
         (!priority || t.priority === priority) &&
@@ -118,12 +146,11 @@ export default function Tasks() {
     }
   }
   return (
-    <div className="space-y-5">
-      <div><span className="text-sm">فیلتر برچسب‌ها (همه تگ‌های انتخاب‌شده)</span><TagPicker value={tagIds} onChange={setTagIds} /></div>
+    <div className="task-page space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-navy dark:text-sky-50">
-            جدول وظایف
+            وظایف <small className="scope-count">{fa(rows.length)}</small>
           </h1>
         </div>
         <div className="flex gap-2">
@@ -137,7 +164,10 @@ export default function Tasks() {
           {can(actor, "tasks.write") && (
             <Link
               className={button}
-              to={"/tasks/new" + (projectId ? "?projectId=" + projectId : "")}
+              to={
+                "/tasks/new" +
+                (project ? "?projectId=" + encodeURIComponent(project) : "")
+              }
             >
               <Plus size={16} />
               وظیفه جدید
@@ -168,7 +198,7 @@ export default function Tasks() {
             [priority, SP, w.priorities, "همه اولویت‌ها"],
             [
               project,
-              SPr,
+              (id: string) => updateFilter("project", id),
               w.projects.map((p) => [p.id, p.name]),
               "همه پروژه‌ها",
             ],
@@ -180,6 +210,7 @@ export default function Tasks() {
             ],
           ].map(([value, set, items, label]) => (
             <select
+              disabled={!!projectId && label === "همه پروژه‌ها"}
               key={label as string}
               aria-label={label as string}
               value={value as string}
@@ -202,22 +233,61 @@ export default function Tasks() {
           ))}
         </div>
       </Card>
-      <div className="flex gap-2">
-        <button
-          className={view === "tree" ? button : secondary}
-          onClick={() => setView("tree")}
+      <div className="task-controls">
+        <div
+          className="projects-view-switch"
+          role="group"
+          aria-label="نمای وظایف"
         >
-          نمای درختی
-        </button>
-        <button
-          className={view === "table" ? button : secondary}
-          onClick={() => setView("table")}
-        >
-          جدول صفحه‌بندی‌شده
-        </button>
+          <button
+            aria-pressed={view === "tree"}
+            type="button"
+            onClick={() => setView("tree")}
+          >
+            نمای درختی
+          </button>
+          <button
+            aria-pressed={view === "table"}
+            type="button"
+            onClick={() => setView("table")}
+          >
+            جدول
+          </button>
+        </div>
+        {activeScope && (
+          <button
+            className="filter-chip"
+            onClick={() => updateFilter("scope", "")}
+          >
+            {scopes[activeScope]} ×
+          </button>
+        )}
+        <details className="task-tags">
+          <summary>برچسب‌ها {tagIds.length > 0 && fa(tagIds.length)}</summary>
+          <div>
+            <TagPicker
+              value={tagIds}
+              onChange={(ids) => {
+                setTagIds(ids);
+                P(1);
+              }}
+            />
+          </div>
+        </details>
+        {(activeScope ||
+          search ||
+          status ||
+          priority ||
+          (!projectId && project) ||
+          user ||
+          tagIds.length > 0) && (
+          <button className="reset-filters" onClick={clearFilters}>
+            پاک کردن فیلترها
+          </button>
+        )}
       </div>
       {view === "tree" && (
-        <Card title="ساختار درختی وظایف و زیروظایف">
+        <Card>
           <TaskTree tasks={rows} users={w.users} />
           {!rows.length && (
             <p className="text-sm text-slate-500">وظیفه‌ای یافت نشد.</p>
@@ -266,7 +336,8 @@ export default function Tasks() {
                       {t.code}
                     </td>
                     <td className="max-w-64 p-3 font-bold text-navy dark:text-sky-50">
-                      <Link to={"/tasks/" + t.id}>{t.title}</Link><TagBadges taskId={t.id} />
+                      <Link to={"/tasks/" + t.id}>{t.title}</Link>
+                      <TagBadges taskId={t.id} />
                       <p className="mt-2 text-[10px] font-normal text-slate-400">
                         {t.company} · {t.unit}
                       </p>
@@ -291,15 +362,14 @@ export default function Tasks() {
                       >
                         جزئیات
                       </Link>
-                      {t.status !== "بسته شده" &&
-                        canEditTask(actor, t, w) && (
-                          <Link
-                            className={secondary + " mx-2 text-xs"}
-                            to={"/tasks/" + t.id + "/edit"}
-                          >
-                            ویرایش
-                          </Link>
-                        )}
+                      {t.status !== "بسته شده" && canEditTask(actor, t, w) && (
+                        <Link
+                          className={secondary + " mx-2 text-xs"}
+                          to={"/tasks/" + t.id + "/edit"}
+                        >
+                          ویرایش
+                        </Link>
+                      )}
                       <DeleteButton
                         entity="tasks"
                         id={t.id}

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { normalize } from "../lib/personnel";
-import "./grantSwitches.css";
-
 type Option = { value: string; label: string };
 export default function GrantSwitches({
   items,

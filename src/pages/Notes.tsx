@@ -15,8 +15,6 @@ import Modal from "../components/Modal";
 import { normalize } from "../lib/personnel";
 import { can } from "../store";
 import { useAccess } from "../lib/useAccess";
-import "./notes.css";
-
 type Note = {
   id: string;
   title: string;

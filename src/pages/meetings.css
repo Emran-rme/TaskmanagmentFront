@@ -1,48 +1,32 @@
 .meet {
-  --m-accent: #21638a;
-  --m-text: #173550;
-  --m-muted: #587086;
-  --m-border: #dfe8ef;
-  --m-soft: #f5f8fb;
-  --m-bg: #fff;
-  color: var(--m-text);
-  background: var(--m-bg);
-  font-size: 14px;
-  line-height: 1.75;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  direction: rtl;
+  --m-accent: var(--accent);
+  --m-text: var(--ink);
+  --m-muted: var(--muted);
+  --m-border: var(--line);
+  --m-soft: var(--page);
+  --m-bg: var(--surface);
+  @apply text-ink bg-surface text-[14px] leading-[1.75] min-w-0 [overflow-wrap:anywhere] [direction:rtl];
 }
 .meet:not(.meet-detail, .meeting-print) {
-  width: 100%;
-  margin: 0;
-  border: 1px solid var(--m-border);
-  border-radius: 14px;
-  padding: 16px 20px;
+  @apply w-full m-0 border border-line rounded-[14px] py-4 px-5;
 }
 .meet :is(fieldset, form, div) {
-  min-width: 0;
+  @apply min-w-0;
 }
 .meet h2 {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.65;
+  @apply text-[18px] font-bold leading-[1.65];
 }
 .meet h3 {
-  margin: 16px 0 8px;
-  font-size: 14px;
-  font-weight: 700;
+  @apply [margin:16px_0_8px] text-[14px] font-bold;
 }
 .meet small {
-  font-size: 12px;
-  color: var(--m-muted);
+  @apply text-[12px] text-muted;
 }
 .meet p {
-  white-space: pre-wrap;
+  @apply whitespace-pre-wrap;
 }
 .meet a {
-  color: var(--m-accent);
-  text-decoration: underline;
+  @apply text-brand [text-decoration:underline];
 }
 .meet
   :is(
@@ -54,351 +38,213 @@
     .meeting-context,
     .meeting-time
   ) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  @apply flex items-center gap-2 flex-wrap;
 }
 .meet .meeting-top {
-  justify-content: space-between;
-  margin-bottom: 12px;
+  @apply justify-between mb-3;
 }
 .meet .meeting-top > div:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
+  @apply flex items-baseline gap-3 flex-wrap;
 }
 .meet button:not([aria-haspopup]) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 5px 12px;
-  border: 1px solid var(--m-border);
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--m-accent);
-  background: var(--m-bg);
-  cursor: pointer;
+  @apply inline-flex items-center justify-center gap-1.5 min-h-[34px] py-[5px] px-3 border border-line rounded-[8px] text-[13px] font-[550] text-brand bg-surface cursor-pointer;
 }
 .meet button:not([aria-haspopup]):hover:not(:disabled) {
-  background: var(--m-soft);
+  @apply bg-canvas;
 }
 .meet button.primary,
 .meet button.primary:hover:not(:disabled) {
-  background: var(--m-accent);
-  color: #fff;
-  border-color: transparent;
+  @apply bg-brand text-[#ffffff] border-transparent;
 }
 .meet button.primary:hover:not(:disabled) {
   filter: brightness(0.92);
 }
 .meet button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  @apply opacity-[0.5] cursor-default;
 }
 .meet :focus-visible {
-  outline: 2px solid #3997c6;
-  outline-offset: 2px;
+  @apply [outline:2px_solid_#3997c6] [outline-offset:2px];
 }
 .meet .meeting-bar {
-  margin: 0 0 12px;
+  @apply [margin:0_0_12px];
 }
 .meeting-bar > div:first-child {
-  flex: 0 1 235px;
+  @apply [flex:0_1_235px];
 }
 .meeting-bar .organization-tree-select > span {
-  display: none;
+  @apply hidden;
 }
 .meeting-bar .organization-tree-select button[aria-haspopup] {
-  margin: 0;
-  height: 36px;
-  min-height: 36px;
-  padding: 5px 10px;
-  border-color: var(--m-border);
-  font-size: 13px;
+  @apply m-0 h-9 min-h-9 py-[5px] px-2.5 border-line text-[13px];
 }
 .meet .meeting-query {
-  flex: 1 1 220px;
-  flex-wrap: nowrap;
-  border: 1px solid var(--m-border);
-  padding: 0 10px;
-  color: var(--m-muted);
-  border-radius: 8px;
+  @apply [flex:1_1_220px] flex-nowrap border border-line py-0 px-2.5 text-muted rounded-[8px];
 }
 .meeting-query input {
-  width: 100%;
-  min-width: 0;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  font-size: 13px;
-  color: var(--m-text);
+  @apply w-full min-w-0 h-[34px] border-0 bg-transparent text-[13px] text-ink;
 }
 .meet .meeting-query input:focus {
-  outline: none;
+  @apply [outline:none];
 }
 .meet .meeting-query:focus-within {
-  border-color: var(--m-accent);
+  @apply border-brand;
 }
 .meet .meeting-view {
-  gap: 4px;
-  flex-wrap: nowrap;
+  @apply gap-1 flex-nowrap;
 }
 .meet .meeting-view button[aria-pressed] {
-  min-height: 34px;
-  background: transparent;
-  border: 0;
-  color: var(--m-muted);
-  white-space: nowrap;
-  position: relative;
-  padding: 6px 12px;
+  @apply min-h-[34px] bg-transparent border-0 text-muted whitespace-nowrap relative py-1.5 px-3;
 }
 .meet .meeting-view button[aria-pressed="true"] {
-  background: #e8f3fa;
-  color: #12577d;
-  font-weight: 700;
+  @apply bg-tint text-brand font-bold;
 }
 .meet .meeting-view small {
-  border-radius: 6px;
-  background: #728ca218;
-  padding: 0 5px;
-  color: inherit;
+  @apply rounded-2xl [background:#728ca218] py-0 px-[5px] text-inherit;
 }
 .meet .meeting-empty {
-  text-align: center;
-  padding: 24px 12px;
-  color: var(--m-muted);
-  font-size: 13px;
-  border-top: 1px solid var(--m-border);
+  @apply text-center py-6 px-3 text-muted text-[13px] border-t border-t-line;
 }
 .meet .meeting-empty svg {
-  margin: 0 auto 8px;
-  color: #7195ac;
+  @apply [margin:0_auto_8px] text-muted;
 }
 .meet .meeting-empty button {
-  margin-top: 8px;
+  @apply mt-2;
 }
 .meet .meet-scroll {
-  overflow: auto;
-  border: 1px solid var(--m-border);
-  border-radius: 10px;
+  @apply overflow-auto border border-line rounded-[10px];
 }
 .meet table {
-  width: 100%;
-  text-align: right;
-  border-collapse: collapse;
-  font-size: 13px;
+  @apply w-full text-right border-collapse text-[13px];
 }
 .meet :is(td, th) {
-  padding: 10px 14px;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--m-border);
-  min-width: 85px;
+  @apply py-2.5 px-3.5 align-middle border-b border-b-line min-w-[85px];
 }
 .meet th {
-  background: var(--m-soft);
-  color: var(--m-muted);
-  font-weight: 550;
-  white-space: nowrap;
+  @apply bg-canvas text-muted font-[550] whitespace-nowrap;
 }
 .meet tbody tr:last-child td {
-  border-bottom: 0;
+  @apply [border-bottom:0];
 }
 .meet tbody tr:hover {
-  background: var(--m-soft);
+  @apply bg-canvas;
 }
 .meet td:last-child {
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .meet td button:not([aria-haspopup]) {
-  border: 0;
-  background: transparent;
-  padding: 3px 8px;
-  min-height: 30px;
+  @apply border-0 bg-transparent py-[3px] px-2 min-h-[30px];
 }
 .meet .meeting-state,
 .meet em {
-  display: inline-flex;
-  font-size: 12px;
-  padding: 2px 9px;
-  border-radius: 20px;
-  white-space: nowrap;
-  background: #fff4de;
-  color: #865414;
-  font-style: normal;
+  @apply inline-flex text-[12px] py-0.5 px-[9px] rounded-[20px] whitespace-nowrap bg-[var(--warn-bg)] text-[var(--warn)] [font-style:normal];
 }
 .meet .meeting-state.live {
-  background: #e8f7ef;
-  color: #18744d;
+  @apply bg-[var(--ok-bg)] text-[var(--ok)];
 }
 .meet .month-nav {
-  gap: 6px;
-  margin: 0 0 10px;
+  @apply gap-1.5 [margin:0_0_10px];
 }
 .meet .month-nav b {
-  font-size: 14px;
-  text-align: center;
-  min-width: 90px;
+  @apply text-[14px] text-center min-w-[90px];
 }
 .meet .month-nav button:not([aria-haspopup]) {
-  padding: 5px 8px;
-  min-height: 31px;
+  @apply py-[5px] px-2 min-h-[31px];
 }
 .meet .month-nav button:last-child {
-  border: 0;
-  padding: 4px 12px;
+  @apply border-0 py-1 px-3;
 }
 .personal-month .meeting-top {
-  justify-content: flex-start;
-  gap: 18px;
+  @apply justify-start gap-[18px];
 }
 @media (min-width: 1050px) {
   .personal-month {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 12px;
+    @apply grid grid-cols-[1fr_auto] items-center gap-3;
   }
   .personal-month .meeting-top,
   .personal-month .month-nav {
-    margin: 0;
+    @apply m-0;
   }
   .personal-month .meet-scroll,
   .personal-month [role="alert"] {
-    grid-column: 1/-1;
+    @apply [grid-column:1/-1];
   }
   .personal-month .month-nav {
-    grid-row: 1;
-    grid-column: 2;
+    @apply [grid-row:1] [grid-column:2];
   }
 }
 .meet-month {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  min-width: 655px;
-  gap: 1px;
-  background: var(--m-border);
+  @apply grid grid-cols-[repeat(7,_minmax(0,_1fr))] min-w-[655px] gap-px bg-line;
 }
 .meet-month > b {
-  background: var(--m-soft);
-  text-align: center;
-  font-size: 12px;
-  color: var(--m-muted);
-  padding: 7px;
+  @apply bg-canvas text-center text-[12px] text-muted p-[7px];
 }
 .meet-month .calendar-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  column-gap: 1px;
-  grid-column: 1/-1;
-  min-height: clamp(72px, 10vh, 100px);
+  @apply grid grid-cols-[repeat(7,_minmax(0,_1fr))] gap-x-px [grid-column:1/-1] min-h-[clamp(72px,_10vh,_100px)];
 }
 .calendar-week > div {
-  background: var(--m-bg);
-  padding: 3px 6px;
+  @apply bg-surface py-[3px] px-1.5;
 }
 .calendar-week .outside {
-  background: #f6f9fc;
+  @apply bg-canvas;
 }
 .calendar-week > div > b {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
-  font-weight: 550;
+  @apply grid place-items-center w-[22px] h-[22px] text-[12px] font-[550];
 }
 .calendar-week > .today {
-  background: #f2f9fd;
+  @apply bg-canvas;
 }
 .calendar-week > .today > b {
-  background: #21638a;
-  color: white;
-  border-radius: 50%;
+  @apply bg-[#21638a] text-white rounded-full;
 }
 .meet [data-kind="جلسه"] {
-  --tone: #245ba1;
-  --tint: #eaf2fe;
+  --tone: var(--accent);
+  --tint: var(--accent-soft);
 }
 .meet [data-kind="پروژه"] {
-  --tone: #895414;
-  --tint: #fff4df;
+  --tone: var(--warn);
+  --tint: var(--warn-bg);
 }
 .meet [data-kind="وظیفه"] {
-  --tone: #11655d;
-  --tint: #e5f6ef;
+  --tone: var(--ok);
+  --tint: var(--ok-bg);
 }
 .meet .meeting-view i {
-  background: var(--tone);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  @apply [background:var(--tone)] w-1.5 h-1.5 rounded-full;
 }
 .meet .meet-month button[data-kind] {
-  z-index: 1;
-  align-self: start;
-  display: block;
-  width: calc(100% - 10px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: right;
-  font-size: 12px;
-  line-height: 1.65;
-  font-weight: 500;
-  min-height: 24px;
-  padding: 2px 6px;
-  background: var(--tint);
-  border: 0;
-  border-inline-start: 2px solid var(--tone);
-  border-radius: 5px;
-  color: var(--tone);
-  margin: 0 5px;
+  @apply z-[1] self-start block w-[calc(100%_-_10px)] whitespace-nowrap overflow-hidden text-ellipsis text-right text-[12px] leading-[1.65] font-medium min-h-6 py-0.5 px-1.5 [background:var(--tint)] border-0 [border-inline-start:2px_solid_var(--tone)] rounded-xl [color:var(--tone)] my-0 mx-[5px];
 }
 .meet .meet-month button[data-kind]:hover:not(:disabled) {
-  background: var(--tint);
+  @apply [background:var(--tint)];
   filter: brightness(0.96);
 }
 .app-modal.meeting-dialog {
-  width: min(870px, calc(100vw - 24px));
-  max-height: 92dvh;
-  border-radius: 14px;
+  @apply w-[min(870px,_calc(100vw_-_24px))] max-h-[92dvh] rounded-[14px];
 }
 .meeting-dialog > .app-modal-head {
-  padding: 12px 20px;
+  @apply py-3 px-5;
 }
 .meeting-dialog > .app-modal-body {
-  padding: 0;
-  min-height: 0;
+  @apply p-0 min-h-0;
 }
 .meet-detail {
-  padding: 12px 20px 16px;
+  @apply [padding:12px_20px_16px];
 }
 .meet .meeting-context {
-  font-size: 13px;
-  color: var(--m-muted);
-  justify-content: space-between;
+  @apply text-[13px] text-muted justify-between;
 }
 .meet .editor-steps {
-  border-bottom: 1px solid var(--m-border);
-  padding: 8px 0;
-  margin-bottom: 12px;
+  @apply border-b border-b-line py-2 px-0 mb-3;
 }
 .meet .editor-steps button[aria-pressed] {
-  flex: 1;
+  @apply flex-1;
 }
 .meet label,
 .meet-detail b {
-  display: block;
-  font-weight: 550;
-  font-size: 13px;
+  @apply block font-[550] text-[13px];
 }
 .meet-detail label {
-  margin-bottom: 10px;
+  @apply mb-2.5;
 }
 .meet-detail
   :is(
@@ -407,174 +253,116 @@
     select,
     button[aria-haspopup]
   ) {
-  width: 100%;
-  display: block;
-  border: 1px solid var(--m-border);
-  background: var(--m-bg);
-  color: var(--m-text);
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 400;
-  padding: 7px 10px;
-  margin-top: 4px;
-  min-height: 38px;
+  @apply w-full block border border-line bg-surface text-ink rounded-[8px] text-[13px] font-normal py-[7px] px-2.5 mt-1 min-h-[38px];
 }
 .meet-detail button[aria-haspopup] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
 }
 .meet-detail textarea {
-  min-height: 66px;
-  resize: vertical;
+  @apply min-h-[66px] resize-y;
 }
 .meet-detail input[type="time"] {
-  height: 38px;
+  @apply h-[38px];
 }
 .meet .meet-three,
 .meet .meeting-grid {
-  display: grid;
-  gap: 12px;
-  align-items: start;
-  margin-bottom: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  font-size: 13px;
+  @apply grid gap-3 items-start mb-2.5 grid-cols-[repeat(3,_minmax(0,_1fr))] text-[13px];
 }
 .meet .meeting-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @apply grid-cols-[repeat(2,_minmax(0,_1fr))];
 }
 .meet .meet-three label,
 .meet .meeting-grid label {
-  margin: 0;
+  @apply m-0;
 }
 .meet .meet-three > button {
-  align-self: end;
+  @apply self-end;
 }
 .meet .meeting-time label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  background: var(--m-soft);
-  border-radius: 8px;
-  padding: 6px 14px;
+  @apply flex items-center gap-1.5 cursor-pointer bg-canvas rounded-[8px] py-1.5 px-3.5;
 }
 .meet .meeting-time input {
-  accent-color: var(--m-accent);
+  @apply accent-brand;
 }
 .meet .meeting-time label:has(input:checked) {
-  color: var(--m-accent);
-  background: #e8f3fa;
+  @apply text-brand bg-tint;
 }
 .meet .meet-results {
-  max-height: 156px;
-  overflow: auto;
-  margin-top: 6px;
+  @apply max-h-[156px] overflow-auto mt-1.5;
 }
 .meet .meet-results button:not([aria-haspopup]) {
-  width: 100%;
-  justify-content: flex-start;
-  border: 0;
-  font-weight: 400;
+  @apply w-full justify-start border-0 font-normal;
 }
 .meet-detail .meet-scroll {
-  margin: 10px 0;
+  @apply my-2.5 mx-0;
 }
 .meet-detail :is(section, aside) {
-  padding: 12px;
-  margin: 12px 0;
-  background: var(--m-soft);
-  border-radius: 9px;
+  @apply p-3 my-3 mx-0 bg-canvas rounded-[9px];
 }
 .meet-detail aside {
-  font-size: 12px;
-  color: var(--m-muted);
-  padding: 8px 12px;
+  @apply text-[12px] text-muted py-2 px-3;
 }
 .meet-detail summary {
-  cursor: pointer;
-  color: var(--m-accent);
-  font-size: 13px;
+  @apply cursor-pointer text-brand text-[13px];
 }
 .meet-detail article {
-  margin-top: 12px;
-  border-top: 1px solid var(--m-border);
-  padding: 10px 0;
+  @apply mt-3 border-t border-t-line py-2.5 px-0;
 }
 .meet-detail .meeting-actions {
-  position: sticky;
-  bottom: 0;
-  background: var(--m-bg);
-  padding: 10px 0;
-  border-top: 1px solid var(--m-border);
-  z-index: 2;
+  @apply sticky bottom-0 bg-surface py-2.5 px-0 border-t border-t-line z-[2];
 }
 .meeting-actions button:last-child {
-  margin-inline-start: auto;
+  @apply ms-auto;
 }
 .meet-feedback {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--m-bg);
+  @apply sticky top-0 z-[3] bg-surface;
 }
 .meet [role="alert"],
 .meet [role="status"] {
-  background: #fff0eb;
-  color: #993e24;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin: 4px 0;
+  @apply bg-[var(--danger-bg)] text-[var(--danger)] py-2 px-3 rounded-[8px] text-[13px] my-1 mx-0;
 }
 .meet [role="status"] {
-  background: #edf8f3;
-  color: #166441;
+  @apply bg-[var(--ok-bg)] text-[var(--ok)];
 }
 @media (max-width: 680px) {
   .meet:not(.meet-detail, .meeting-print),
   .meet-detail {
-    padding: 12px;
+    @apply p-3;
   }
   .meet .meeting-top > div:first-child {
-    display: block;
+    @apply block;
   }
   .meet .meeting-bar > div:first-child,
   .meet .meeting-query {
-    flex: 1 1 100%;
+    @apply [flex:1_1_100%];
   }
   .meet .meeting-bar > .meeting-view {
-    flex: 1;
+    @apply flex-1;
   }
   .meet .meeting-view {
-    overflow: auto;
-    max-width: 100%;
+    @apply overflow-auto max-w-full;
   }
   .meet .meeting-view button[aria-pressed] {
-    font-size: 12px;
-    padding: 6px 9px;
+    @apply text-[12px] py-1.5 px-[9px];
   }
   .meet .editor-steps svg {
-    display: none;
+    @apply hidden;
   }
   .meet .meet-three,
   .meet .meeting-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    @apply grid-cols-[1fr] gap-2;
   }
   .meet-detail .meeting-actions button:not([aria-haspopup]) {
-    flex: auto;
-    font-size: 12px;
-    padding: 6px;
+    @apply flex-auto text-[12px] p-1.5;
   }
   .meet .meeting-time label {
-    padding: 5px 9px;
+    @apply py-[5px] px-[9px];
   }
   .meet .meeting-context {
-    flex-wrap: nowrap;
+    @apply flex-nowrap;
   }
   .meet h2 {
-    font-size: 16px;
+    @apply text-[16px];
   }
 }
 @media print {
@@ -617,47 +405,38 @@
 }
 
 .meeting-dialog:has(.editor-steps) {
-  height: min(92dvh, 765px);
+  @apply h-[min(92dvh,_765px)];
 }
 .meeting-dialog:has(.editor-steps) .app-modal-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
+  @apply flex flex-col flex-1;
 }
 .meeting-dialog:has(.editor-steps) .meet-detail {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+  @apply flex-1 flex flex-col;
 }
 .meeting-dialog:has(.editor-steps) .meet-detail > fieldset {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+  @apply flex-1 flex flex-col;
 }
 .meet-detail .meeting-actions {
-  margin-top: auto;
+  @apply mt-auto;
 }
 .meet-detail .meet-three.meeting-date > div:first-child {
-  font-weight: 550;
+  @apply font-[550];
 }
 @media (max-width: 680px) {
   .meet .meeting-date {
-    grid-template-columns: 1fr 1fr;
+    @apply grid-cols-[1fr_1fr];
   }
   .meet .meeting-date > div:first-child {
-    grid-column: 1/-1;
+    @apply [grid-column:1/-1];
   }
   .meet .meeting-actions {
-    padding: 8px 0;
+    @apply py-2 px-0;
   }
   .meet .editor-steps {
-    position: sticky;
-    top: 0;
-    background: white;
-    z-index: 2;
+    @apply sticky top-0 bg-surface z-[2];
   }
   .meet .meet-feedback:not(:empty) + fieldset .editor-steps {
-    position: static;
+    @apply static;
   }
 }
 .meet .record-tools,
@@ -665,125 +444,85 @@
 .meet .record-members,
 .meet .record-meta dt,
 .meet .record-item h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  @apply flex items-center gap-2 flex-wrap;
 }
 .meet .record-tools {
-  justify-content: flex-end;
-  margin-bottom: 10px;
+  @apply justify-end mb-2.5;
 }
 .meet .record-heading,
 .meet .record-members {
-  justify-content: space-between;
+  @apply justify-between;
 }
 .record-heading p,
 .record-id,
 .record-meta dt {
-  font-size: 12px;
-  color: var(--m-muted);
+  @apply text-[12px] text-muted;
 }
 .record-heading h2 {
-  margin-bottom: 3px;
+  @apply mb-[3px];
 }
 .record-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  border: 1px solid var(--m-border);
-  border-radius: 12px;
-  margin: 12px 0;
-  overflow: hidden;
-  background: var(--m-border);
-  gap: 1px;
+  @apply grid grid-cols-[repeat(auto-fit,_minmax(min(100%,_210px),_1fr))] border border-line rounded-[12px] my-3 mx-0 overflow-hidden bg-line gap-px;
 }
 .record-meta > div {
-  padding: 12px 16px;
-  background: var(--m-soft);
+  @apply py-3 px-4 bg-canvas;
 }
 .record-meta dt svg {
-  width: 15px;
-  height: 15px;
-  color: var(--m-accent);
+  @apply w-[15px] h-[15px] text-brand;
 }
 .record-meta dd {
-  font-size: 14px;
-  font-weight: 550;
-  margin-top: 5px;
+  @apply text-[14px] font-[550] mt-[5px];
 }
 .record-meta dd span {
-  display: inline-block;
-  margin-inline: 10px;
-  white-space: nowrap;
+  @apply inline-block mx-2.5 whitespace-nowrap;
 }
 .meet .record-description {
-  padding-inline-start: 12px;
-  border-inline-start: 3px solid #8eb6cb;
-  color: #445f73;
+  @apply ps-3 [border-inline-start:3px_solid_#8eb6cb] text-muted;
 }
 .meet .record-item {
-  padding: 14px 0;
-  border-top: 1px solid var(--m-border);
-  margin-top: 14px;
+  @apply py-3.5 px-0 border-t border-t-line mt-3.5;
 }
 .meet .record-item h3 {
-  margin: 0 0 8px;
+  @apply [margin:0_0_8px];
 }
 .record-item h3 span {
-  color: var(--m-accent);
-  background: #e4f2f8;
-  border-radius: 7px;
-  min-width: 26px;
-  text-align: center;
+  @apply text-brand bg-tint rounded-[7px] min-w-[26px] text-center;
 }
 .record-item form {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  @apply flex items-center gap-1.5 flex-wrap;
 }
 .record-item p {
-  margin-top: 8px;
+  @apply mt-2;
 }
 .meet .record-id {
-  display: block;
-  direction: rtl;
-  font-size: 11px;
-  margin: 10px 0;
+  @apply block [direction:rtl] text-[11px] my-2.5 mx-0;
 }
 .meet .meet-feedback:not(:empty) {
-  padding: 6px 0;
-  margin-bottom: 6px;
+  @apply py-1.5 px-0 mb-1.5;
 }
 .meet .meet-feedback p {
-  margin: 0;
+  @apply m-0;
 }
 .meet .meet-feedback [role="status"] {
-  border-inline-start: 3px solid #2c926e;
+  @apply [border-inline-start:3px_solid_#2c926e];
 }
 @media (min-width: 700px) {
   .record-meta {
-    grid-template-columns: 1fr 1fr;
+    @apply grid-cols-[1fr_1fr];
   }
 }
 @media (max-width: 540px) {
   .meet .record-tools {
-    justify-content: start;
+    @apply justify-start;
   }
   .meet .record-tools button:not([aria-haspopup]) {
-    font-size: 12px;
-    padding: 4px 8px;
+    @apply text-[12px] py-1 px-2;
   }
   .record-meta {
-    grid-template-columns: 1fr;
+    @apply grid-cols-[1fr];
   }
   .record-meta > div {
-    display: flex;
-    gap: 6px;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    padding: 6px 12px;
+    @apply flex gap-1.5 items-baseline justify-between flex-wrap py-1.5 px-3;
   }
 }
 @media print {
@@ -793,4 +532,44 @@
   .meet .record-id {
     font-size: 9pt;
   }
+}
+
+@media screen and (max-width: 760px) {
+  .meet .meeting-list {
+    @apply border-0 overflow-visible;
+  }
+  .meet .meeting-list :is(table, tbody) {
+    @apply block;
+  }
+  .meet .meeting-list thead {
+    @apply absolute w-px h-px overflow-hidden [clip-path:inset(50%)];
+  }
+  .meet .meeting-list tr {
+    @apply grid gap-1.5 p-3.5 border border-line rounded-[12px] mb-2.5;
+  }
+  .meet .meeting-list tr td {
+    @apply block border-0 p-0 min-w-0 [overflow-wrap:anywhere] [white-space:normal];
+  }
+  .meet .meeting-list td:first-child {
+    @apply text-[15px];
+  }
+  .meet .meeting-list td:nth-child(2) {
+    @apply text-muted;
+  }
+  .meet .meeting-list tr td:last-child {
+    @apply flex gap-2 mt-1;
+  }
+  .meet .meeting-list td button {
+    @apply flex-1 min-h-[42px];
+  }
+}
+
+.meet .meeting-schedule {
+  @apply flex items-center flex-wrap gap-[4px_12px];
+}
+.meet .meeting-schedule span {
+  @apply whitespace-nowrap text-muted;
+}
+.meet .meeting-state.pending {
+  @apply bg-tint text-brand;
 }

@@ -1,3 +1,4 @@
+import { normalize } from "../lib/personnel";
 import { readCoverImage } from "../lib/coverImage";
 import ProjectCover from "../components/ProjectCover";
 import BudgetInput from "../components/BudgetInput";
@@ -26,13 +27,32 @@ import { iso, jalali, fa } from "../lib/jalali";
 import { defaultRequestSources } from "../lib/types";
 import type { Project } from "../lib/types";
 export default function Projects() {
+  const [query, setQuery] = useState("");
   const [view, setView] = useState<"grid" | "list">(() => {
-    try { return localStorage.getItem("tm-projects-view") === "list" ? "list" : "grid"; } catch { return "grid"; }
+    try {
+      return localStorage.getItem("tm-projects-view") === "list"
+        ? "list"
+        : "grid";
+    } catch {
+      return "grid";
+    }
   });
   const [columns, setColumns] = useState(() => {
-    try { const n = Number(localStorage.getItem("tm-projects-columns")); return n >= 1 && n <= 4 && Number.isInteger(n) ? n : 3; } catch { return 3; }
+    try {
+      const n = Number(localStorage.getItem("tm-projects-columns"));
+      return n >= 1 && n <= 4 && Number.isInteger(n) ? n : 3;
+    } catch {
+      return 3;
+    }
   });
-  useEffect(() => { try { localStorage.setItem("tm-projects-view", view); localStorage.setItem("tm-projects-columns", String(columns)); } catch { /* Keep the session setting. */ } }, [view, columns]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("tm-projects-view", view);
+      localStorage.setItem("tm-projects-columns", String(columns));
+    } catch {
+      /* Keep the session setting. */
+    }
+  }, [view, columns]);
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDate = searchParams.get("date") || iso(new Date());
   const actor = useSelector((s: RootState) => s.auth.user);
@@ -63,11 +83,32 @@ export default function Projects() {
     if (error) contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [error]);
   if (!w) return <Loading />;
+  const needle = normalize(query);
+  const managers = new Map(w.users.map((u) => [u.id, u.name]));
+  const filteredProjects = w.projects.filter(
+    (project) =>
+      (!searchParams.get("activeOn") ||
+        project.start.slice(0, 10) === searchParams.get("activeOn")) &&
+      normalize(
+        [
+          project.name,
+          project.code,
+          project.company,
+          project.unit,
+          managers.get(project.managerId),
+        ].join(" "),
+      ).includes(needle),
+  );
   const organization = [...(w.organization || [])];
   // Some workspace responses omit company nodes from the organization tree.
   // The server-provided company list remains the source of allowed companies.
   for (const name of w.companies) {
-    if (!organization.some((node) => node.name === name && ["شرکت مادر", "شرکت تابعه"].includes(node.type))) {
+    if (
+      !organization.some(
+        (node) =>
+          node.name === name && ["شرکت مادر", "شرکت تابعه"].includes(node.type),
+      )
+    ) {
       organization.push({ id: `company:${name}`, name, type: "شرکت تابعه" });
     }
   }
@@ -209,8 +250,12 @@ export default function Projects() {
                     onChange={setCompany}
                   />
                   {!companyIds.length && (
-                    <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
-                      شرکتی برای ایجاد پروژه در محدوده دسترسی شما یافت نشد. شرکت فعال و سطح دسترسی خود را بررسی کنید.
+                    <p
+                      role="status"
+                      className="text-sm text-slate-500 dark:text-slate-400"
+                    >
+                      شرکتی برای ایجاد پروژه در محدوده دسترسی شما یافت نشد. شرکت
+                      فعال و سطح دسترسی خود را بررسی کنید.
                     </p>
                   )}
                   <OrganizationTreeSelect
@@ -234,10 +279,12 @@ export default function Projects() {
                     key={"manager-" + company}
                     label="مدیر پروژه"
                     name="managerId"
-                    users={w.users.filter((u) =>
-                      u.enabled !== false &&
-                      (u.assignable !== false || u.id === editing?.managerId) &&
-                      (u.projectCompanies ?? u.companies)?.includes(company),
+                    users={w.users.filter(
+                      (u) =>
+                        u.enabled !== false &&
+                        (u.assignable !== false ||
+                          u.id === editing?.managerId) &&
+                        (u.projectCompanies ?? u.companies)?.includes(company),
                     )}
                     defaultValue={editing?.managerId}
                   />
@@ -370,127 +417,184 @@ export default function Projects() {
           </Link>
         </div>
       )}
-      {searchParams.get("activeOn") &&
-        !w.projects.some(
-          (p) => p.start.slice(0, 10) === searchParams.get("activeOn")!,
-        ) && <p>در این تاریخ پروژه‌ای در محدوده دسترسی شما وجود ندارد.</p>}
       <div className="projects-view-toolbar">
-        <div className="projects-view-switch" role="group" aria-label="نمایش پروژه‌ها">
-          <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={16} /> شبکه‌ای</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}><List size={16} /> فهرستی</button>
+        <input
+          type="search"
+          className={input + " project-search"}
+          placeholder="جستجوی نام، کد، شرکت یا مدیر"
+          aria-label="جستجوی پروژه"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <span className="scope-count" aria-live="polite">
+          {fa(filteredProjects.length)} پروژه
+        </span>
+        <div
+          className="projects-view-switch"
+          role="group"
+          aria-label="نمایش پروژه‌ها"
+        >
+          <button
+            type="button"
+            aria-pressed={view === "grid"}
+            onClick={() => setView("grid")}
+          >
+            <LayoutGrid size={16} /> شبکه‌ای
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "list"}
+            onClick={() => setView("list")}
+          >
+            <List size={16} /> فهرستی
+          </button>
         </div>
-        {view === "grid" && <label className="projects-columns">تعداد ستون <select value={columns} onChange={(event) => setColumns(Number(event.target.value))} aria-label="تعداد ستون پروژه‌ها">{[1, 2, 3, 4].map(n => <option key={n} value={n}>{fa(n)}</option>)}</select></label>}
-      </div>
-      <div className={`projects-grid ${view === "list" ? "is-list" : "is-grid"}`} style={{ "--project-columns": columns } as CSSProperties}>
-        {w.projects
-          .filter(
-            (p) =>
-              !searchParams.get("activeOn") ||
-              p.start.slice(0, 10) === searchParams.get("activeOn")!,
-          )
-          .map((p) => (
-            <Card
-              key={p.id}
-              className="project-list-card"
-              title={p.name}
-              action={
-                <div className="flex shrink-0 items-center gap-1">
-                  {canManageProject(actor, p, w) && (
-                    <button
-                      type="button"
-                      className="project-icon-action"
-                      aria-label={"ویرایش پروژه " + p.name}
-                      title="ویرایش پروژه"
-                      onClick={() => {
-                        closeForm();
-                        setEditing(p);
-                        setCompany(p.company);
-                      }}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                  )}
-                  <DeleteButton
-                    iconOnly
-                    entity="projects"
-                    id={p.id}
-                    label={p.name}
-                  />
-                </div>
-              }
+        {view === "grid" && (
+          <label className="projects-columns">
+            تعداد ستون{" "}
+            <select
+              value={columns}
+              onChange={(event) => setColumns(Number(event.target.value))}
+              aria-label="تعداد ستون پروژه‌ها"
             >
-              <div className="project-list-cover relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-400 via-brand to-blue-700">
-                <ProjectCover project={p}>
-                  <svg
-                    className="h-36 w-full"
-                    preserveAspectRatio="none"
-                    viewBox="0 0 400 140"
-                    aria-hidden="true"
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>
+                  {fa(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      <div
+        className={`projects-grid ${view === "list" ? "is-list" : "is-grid"}`}
+        style={{ "--project-columns": columns } as CSSProperties}
+      >
+        {!filteredProjects.length && (
+          <div role="status" className="project-empty">
+            پروژه‌ای یافت نشد.{" "}
+            {query && (
+              <button className="reset-filters" onClick={() => setQuery("")}>
+                پاک کردن جستجو
+              </button>
+            )}
+          </div>
+        )}
+        {filteredProjects.map((p) => (
+          <Card
+            key={p.id}
+            className="project-list-card"
+            title={p.name}
+            action={
+              <div className="flex shrink-0 items-center gap-1">
+                {canManageProject(actor, p, w) && (
+                  <button
+                    type="button"
+                    className="project-icon-action"
+                    aria-label={"ویرایش پروژه " + p.name}
+                    title="ویرایش پروژه"
+                    onClick={() => {
+                      closeForm();
+                      setEditing(p);
+                      setCompany(p.company);
+                    }}
                   >
-                    <rect
-                      width="400"
-                      height="140"
-                      fill={p.coverColor || "#008beb"}
-                    />
-                    <circle
-                      cx="360"
-                      cy="0"
-                      r="100"
-                      fill="#06cce5"
-                      opacity="0.4"
-                    />
-                    <circle
-                      cx="10"
-                      cy="140"
-                      r="100"
-                      fill="#0058ff"
-                      opacity="0.5"
-                    />
-                  </svg>
-                </ProjectCover>
-                <div className="absolute inset-x-0 bottom-0 bg-slate-950/40 p-3 text-xs text-white backdrop-blur-sm">
-                  {p.company}
-                </div>
-              </div>
-              <div className="project-list-details text-xs text-slate-500 dark:text-slate-400">
-                <p className="project-list-status">{p.status}</p>
-                <p className="project-list-single" title={w.users.find((u) => u.id === p.managerId)?.name}>مدیر: {w.users.find((u) => u.id === p.managerId)?.name || "—"}</p>
-                <p className="project-list-single" title={p.sponsor}>حامی: {p.sponsor || "—"}</p>
-                <p className="project-list-description" title={[p.unit, p.description].filter(Boolean).join(" · ")}>
-                  {p.unit} · {p.description}
-                </p>
-                <p className="project-list-single">
-                  {jalali(p.start)} تا {jalali(p.end)}
-                </p>
-                <Progress
-                  value={Math.round(
-                    w.tasks
-                      .filter((t) => t.projectId === p.id)
-                      .reduce((s, t) => s + t.progress, 0) /
-                      (w.tasks.filter((t) => t.projectId === p.id).length || 1),
-                  )}
+                    <Pencil size={15} />
+                  </button>
+                )}
+                <DeleteButton
+                  iconOnly
+                  entity="projects"
+                  id={p.id}
+                  label={p.name}
                 />
-                <div className="project-list-actions">
-                  <Link className={secondary} to={`/projects/${p.id}`}>
-                    ورود به فضای پروژه
-                  </Link>
-                  {can(actor, "tasks.read", p.company) &&
-                    canProject(actor, "tasks.write", p.company, p.id, w) && (
-                      <Link
-                        className={secondary}
-                        to={`/tasks/new?projectId=${p.id}`}
-                      >
-                        افزودن وظیفه
-                      </Link>
-                    )}
-                </div>
-                <p className="project-list-single">بودجه: {p.budget.toLocaleString("fa-IR")} ریال</p>
-                <p className="project-list-count text-brand dark:text-sky-300">
-                  {fa(w.tasks.filter((t) => t.projectId === p.id).length)} وظیفه
-                </p>
               </div>
-            </Card>
-          ))}
+            }
+          >
+            <div className="project-list-cover relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-400 via-brand to-blue-700">
+              <ProjectCover project={p}>
+                <svg
+                  className="h-36 w-full"
+                  preserveAspectRatio="none"
+                  viewBox="0 0 400 140"
+                  aria-hidden="true"
+                >
+                  <rect
+                    width="400"
+                    height="140"
+                    fill={p.coverColor || "#008beb"}
+                  />
+                  <circle
+                    cx="360"
+                    cy="0"
+                    r="100"
+                    fill="#06cce5"
+                    opacity="0.4"
+                  />
+                  <circle
+                    cx="10"
+                    cy="140"
+                    r="100"
+                    fill="#0058ff"
+                    opacity="0.5"
+                  />
+                </svg>
+              </ProjectCover>
+              <div className="absolute inset-x-0 bottom-0 bg-slate-950/40 p-3 text-xs text-white backdrop-blur-sm">
+                {p.company}
+              </div>
+            </div>
+            <div className="project-list-details text-xs text-slate-500 dark:text-slate-400">
+              <p className="project-list-status">{p.status}</p>
+              <p
+                className="project-list-single"
+                title={w.users.find((u) => u.id === p.managerId)?.name}
+              >
+                مدیر: {w.users.find((u) => u.id === p.managerId)?.name || "—"}
+              </p>
+              <p className="project-list-single" title={p.sponsor}>
+                حامی: {p.sponsor || "—"}
+              </p>
+              <p
+                className="project-list-description"
+                title={[p.unit, p.description].filter(Boolean).join(" · ")}
+              >
+                {[p.unit, p.description].filter(Boolean).join(" · ")}
+              </p>
+              <p className="project-list-single">
+                {jalali(p.start)} تا {jalali(p.end)}
+              </p>
+              <Progress
+                value={Math.round(
+                  w.tasks
+                    .filter((t) => t.projectId === p.id)
+                    .reduce((s, t) => s + t.progress, 0) /
+                    (w.tasks.filter((t) => t.projectId === p.id).length || 1),
+                )}
+              />
+              <div className="project-list-actions">
+                <Link className={secondary} to={`/projects/${p.id}`}>
+                  ورود به فضای پروژه
+                </Link>
+                {can(actor, "tasks.read", p.company) &&
+                  canProject(actor, "tasks.write", p.company, p.id, w) && (
+                    <Link
+                      className={secondary}
+                      to={`/tasks/new?projectId=${p.id}`}
+                    >
+                      افزودن وظیفه
+                    </Link>
+                  )}
+              </div>
+              <p className="project-list-single">
+                بودجه: {p.budget.toLocaleString("fa-IR")} ریال
+              </p>
+              <p className="project-list-count text-brand dark:text-sky-300">
+                {fa(w.tasks.filter((t) => t.projectId === p.id).length)} وظیفه
+              </p>
+            </div>
+          </Card>
+        ))}
       </div>
     </div>
   );

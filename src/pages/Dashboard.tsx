@@ -1,3 +1,4 @@
+import { scopes, taskScope } from "../lib/taskScope";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -26,36 +27,54 @@ export default function Dashboard() {
   });
   const [projectId, setProjectId] = useState("");
   if (!can(actor, "dashboard.read"))
-    return <ErrorBox message="مجوز مشاهدهٔ داشبورد برای نقش فعال تخصیص نیافته است." />;
+    return (
+      <ErrorBox message="مجوز مشاهدهٔ داشبورد برای نقش فعال تخصیص نیافته است." />
+    );
   if (error) return <ErrorBox message={errorText(error)} />;
   if (!w) return <Loading />;
   // The API supplies the authorized management scope; the browser only filters the selected project.
   const tasks = w.tasks.filter((t) => !projectId || t.projectId === projectId);
   const today = iso(new Date()),
     tomorrow = iso(new Date(Date.now() + 86400000));
-  const completed = tasks.filter((t) => t.status === "بسته شده");
-  const overdue = tasks.filter(
-    (t) => t.status !== "بسته شده" && t.due.slice(0, 10) < today,
-  );
-  const ongoing = tasks.filter(
-    (t) => t.status !== "بسته شده" && t.due.slice(0, 10) >= today,
-  );
+  const completed = tasks.filter((t) => taskScope(t, today) === "completed");
+  const overdue = tasks.filter((t) => taskScope(t, today) === "overdue");
+  const ongoing = tasks.filter((t) => taskScope(t, today) === "current");
   const groups = [
-    { label: "معوق", count: overdue.length, color: "red", Icon: AlertCircle },
     {
-      label: "در حال انجام",
+      label: "کل وظایف",
+      scope: "",
+      count: tasks.length,
+      color: "blue",
+      Icon: FileText,
+    },
+    {
+      label: scopes.current,
+      scope: "current",
       count: ongoing.length,
       color: "amber",
       Icon: Clock3,
     },
     {
-      label: "انجام‌شده",
+      label: scopes.overdue,
+      scope: "overdue",
+      count: overdue.length,
+      color: "red",
+      Icon: AlertCircle,
+    },
+    {
+      label: scopes.completed,
+      scope: "completed",
       count: completed.length,
       color: "green",
       Icon: Check,
     },
-    { label: "کل وظایف", count: tasks.length, color: "blue", Icon: FileText },
   ];
+  function taskLink(scope: string) {
+    const params = new URLSearchParams();
+    if (projectId) params.set("project", projectId);
+    if (scope) params.set("scope", scope);
+    return params.size ? "/tasks?" + params : "/tasks";
+  }
   const units = Array.from(new Set(tasks.map((t) => t.unit || "بدون واحد")))
     .map((name) => ({
       name,
@@ -126,14 +145,20 @@ export default function Dashboard() {
         )}
       </div>
       <div className="rd-stats">
-        {groups.map(({ label, count, color, Icon }) => (
-          <Link to="/tasks" className={"rd-stat rd-" + color} key={label}>
+        {groups.map(({ label, scope, count, color, Icon }) => (
+          <Link
+            to={taskLink(scope)}
+            className={"rd-stat rd-" + color}
+            key={label}
+          >
             <div>
               <strong>{fa(count)}</strong>
               <h2>{label}</h2>
               <small>
                 {label === "کل وظایف"
-                  ? "در پروژه‌های قابل دسترسی"
+                  ? projectId
+                    ? "در پروژه انتخابی"
+                    : "در همه پروژه‌ها"
                   : fa(percent(count)) + "٪ از کل وظایف"}
               </small>
             </div>
@@ -197,8 +222,7 @@ export default function Dashboard() {
                 </div>
                 <div className="rd-legend">
                   {groups
-                    .slice(0, 3)
-                    .reverse()
+                    .filter((g) => g.scope)
                     .map((g) => (
                       <p key={g.label}>
                         <i className={"rd-dot rd-" + g.color} />
@@ -255,7 +279,7 @@ export default function Dashboard() {
             {!recent.length && (
               <p className="rd-empty">هنوز وظیفه‌ای ثبت نشده است.</p>
             )}
-            <Link className="rd-more" to="/tasks">
+            <Link className="rd-more" to={taskLink("")}>
               مشاهده همه وظایف <ArrowLeft size={14} />
             </Link>
           </section>

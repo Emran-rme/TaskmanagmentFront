@@ -1,0 +1,445 @@
+/* Shared workspace proportions and interaction states */
+.reference-shell {
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --focus-ring: color-mix(in srgb, var(--accent) 70%, transparent);
+  --radius: 12px;
+}
+.reference-shell :is(a, button, summary):focus-visible {
+  @apply [outline:2px_solid_var(--focus-ring)] [outline-offset:3px];
+}
+.reference-shell .reference-brand {
+  @apply gap-2.5 [padding:0_2px_14px];
+}
+.reference-shell .reference-brand .reference-mark {
+  @apply w-11 h-11 p-0.5 shadow-none bg-transparent;
+}
+.reference-shell .reference-brand img {
+  @apply w-full h-full object-contain;
+}
+.reference-shell .reference-brand b {
+  @apply whitespace-nowrap text-[16px] [letter-spacing:0];
+}
+.reference-sidebar #main-navigation {
+  @apply mt-3.5 gap-1;
+}
+#main-navigation a {
+  @apply min-h-[42px] py-2.5 px-3.5 rounded-[9px] gap-3 text-[14px];
+}
+#main-navigation .reference-nav-separator {
+  @apply my-2 mx-3;
+}
+.reference-shell .reference-header-main {
+  @apply min-h-[62px] py-2.5;
+}
+.reference-shell .reference-toolbar {
+  @apply min-h-[46px] py-1.5;
+}
+.reference-shell .reference-content {
+  @apply [padding:22px_clamp(16px,_2vw,_32px)_36px];
+}
+.reference-content
+  :is(.ui-card, .rd-panel, .mywork-list, .projects-view-toolbar) {
+  @apply rounded-[var(--radius)] border-line shadow-[0_2px_5px_#152b4305];
+}
+.reference-content .ui-card {
+  @apply p-[18px];
+}
+.reference-content :is(.ui-button, .ui-secondary, .ui-input) {
+  @apply rounded-[8px];
+}
+.reference-content .ui-input {
+  @apply min-w-0;
+}
+.reference-content h1 {
+  @apply text-[20px] leading-[1.6];
+}
+.reference-content table tbody tr:hover {
+  @apply bg-tint;
+}
+.reference-content .ui-card td {
+  @apply py-3;
+}
+@media (min-width: 768px) {
+  .sidebar-collapsed .reference-brand b {
+    @apply hidden;
+  }
+  .reference-shell .reference-sidebar {
+    @apply pt-4;
+  }
+  .reference-shell .reference-header-main,
+  .reference-shell .reference-toolbar {
+    @apply px-[clamp(16px,_2vw,_32px)];
+  }
+}
+
+/* Dashboard */
+.reference-content .reference-dashboard {
+  @apply gap-4;
+}
+.reference-dashboard .rd-stats {
+  @apply gap-3;
+}
+.reference-dashboard .rd-stat {
+  @apply relative min-h-28 items-center bg-surface border-line py-4 px-[18px] rounded-[var(--radius)] text-ink shadow-[var(--card-shadow)];
+}
+.rd-stat.rd-red {
+  --tone: #d44957;
+}
+.rd-stat.rd-green {
+  --tone: #159770;
+}
+.rd-stat.rd-blue {
+  --tone: #3679bb;
+}
+.rd-stat.rd-amber {
+  --tone: #c38319;
+}
+.reference-dashboard .rd-stat > svg {
+  @apply [color:var(--tone)] [background:color-mix(in_srgb,_var(--tone)_11%,_var(--surface))] w-[22px] h-[22px] rounded-[12px] self-start;
+}
+.reference-dashboard .rd-stat:hover {
+  @apply [border-color:var(--tone)];
+}
+.rd-stat > div {
+  @apply grid grid-cols-[auto_1fr] gap-[7px_10px] items-center;
+}
+.rd-stat h2 {
+  @apply m-0 text-[14px];
+}
+.rd-stat small {
+  @apply [grid-column:1/-1] text-muted;
+}
+.reference-dashboard .rd-filter > a {
+  @apply rounded-[8px] bg-[#215f82];
+}
+.reference-dashboard :is(.rd-layout, .rd-primary, .rd-secondary, .rd-charts) {
+  @apply gap-4;
+}
+.reference-dashboard .rd-panel {
+  @apply min-w-0 p-[18px];
+}
+.rd-welcome > span {
+  @apply text-muted;
+}
+/* Inbox */
+.inbox-page {
+  @apply grid gap-4 min-w-0;
+}
+.inbox-page .mywork-hero {
+  @apply [background:none] border-0 p-0;
+}
+.mywork-summary {
+  @apply gap-3 mt-3.5;
+}
+.mywork-summary button {
+  @apply relative border border-line bg-surface rounded-[var(--radius)] py-[13px] px-4 gap-3 shadow-[var(--card-shadow)];
+}
+.mywork-summary button > svg {
+  @apply bg-tint text-brand box-content p-[9px] rounded-[11px];
+}
+.mywork-summary button:nth-child(2) > svg {
+  @apply bg-[var(--warn-bg)] text-[var(--warn)];
+}
+.mywork-summary button:nth-child(3) > svg {
+  @apply bg-[var(--danger-bg)] text-[var(--danger)];
+}
+.mywork-summary button > div {
+  @apply flex items-center gap-2.5 flex-1;
+}
+.mywork-summary button b {
+  @apply text-[21px];
+}
+.mywork-summary button span {
+  @apply text-[13px] text-muted;
+}
+.mywork-summary button:hover,
+.mywork-summary button[aria-pressed="true"] {
+  @apply border-brand;
+}
+.inbox-page .mywork-list {
+  @apply bg-surface min-w-0 overflow-visible;
+}
+.mywork-toolbar {
+  @apply gap-3 py-3.5 px-4 border-line;
+}
+.mywork-toolbar [aria-label="فیلتر کارهای من"] {
+  @apply gap-1;
+}
+.mywork-toolbar button[aria-pressed] {
+  @apply text-muted bg-transparent flex items-center gap-[7px] rounded-[8px] py-2 px-2.5 font-medium whitespace-nowrap;
+}
+.mywork-toolbar button[aria-pressed]:hover {
+  @apply bg-canvas;
+}
+.mywork-toolbar button[aria-pressed="true"] {
+  @apply bg-tint text-brand font-bold;
+}
+.mywork-toolbar button small {
+  @apply bg-canvas rounded-2xl min-w-[21px] py-px px-[5px] text-[11px];
+}
+.mywork-toolbar button[aria-pressed="true"] small {
+  @apply bg-[#216387] text-white;
+}
+.inbox-page .mywork-row {
+  @apply items-center gap-3.5 py-3.5 px-[18px] border-line;
+}
+.inbox-page .mywork-row:hover {
+  @apply bg-tint;
+}
+.inbox-page .mywork-row h2 {
+  @apply text-ink text-[15px] [overflow-wrap:anywhere];
+}
+.mywork-row > div:nth-child(2) > div:first-child {
+  @apply mb-1;
+}
+.mywork-row > div:nth-child(2) > p {
+  @apply mt-1 text-muted;
+}
+.mywork-row > span:first-child {
+  @apply p-2.5 rounded-[10px] bg-tint text-brand;
+}
+.inbox-page .mywork-row > span:last-child {
+  @apply text-brand font-semibold;
+}
+.inbox-page .mywork-row > div:nth-last-child(2) {
+  @apply min-w-40;
+}
+.inbox-page .mywork-row > div:nth-last-child(2) p:first-child {
+  @apply bg-canvas text-ink py-[3px] px-[9px] w-fit rounded-2xl;
+}
+.inbox-page .mywork-row > div:nth-last-child(2) p:last-child {
+  @apply mt-1.5;
+}
+.inbox-page .mywork-row > div:nth-last-child(2) .text-rose-600 {
+  @apply text-[var(--danger)];
+}
+.dark .inbox-page .mywork-row > div:nth-last-child(2) .text-rose-600 {
+  @apply text-[#fca5a5];
+}
+
+/* Project and task filters */
+.scope-count,
+.filter-chip {
+  @apply bg-tint text-brand py-1 px-2.5 text-[13px] rounded-[8px] whitespace-nowrap;
+}
+.projects-view-toolbar {
+  @apply flex-wrap gap-2.5;
+}
+.projects-view-toolbar .project-search {
+  @apply w-[min(310px,_100%)] [flex:1_1_200px] max-w-[380px];
+}
+.project-empty {
+  @apply [grid-column:1/-1] text-center py-10 px-2.5 text-muted;
+}
+.projects-grid .project-list-card > div:first-child {
+  @apply h-auto min-h-9 mb-2;
+}
+.projects-grid.is-grid .project-list-cover {
+  @apply h-[94px] mb-3;
+}
+.projects-grid .project-list-details {
+  @apply gap-[7px] leading-[1.75];
+}
+.projects-grid .project-list-description {
+  @apply h-auto min-h-6;
+}
+.projects-grid .project-list-actions {
+  @apply my-1;
+}
+.projects-grid .project-list-card:hover {
+  @apply [border-color:color-mix(in_srgb,_var(--accent)_45%,_var(--line))];
+}
+.task-page > div:first-child > div:last-child {
+  @apply flex-wrap;
+}
+.task-controls {
+  @apply flex items-center gap-2.5 flex-wrap;
+}
+.task-tags {
+  @apply relative;
+}
+.task-tags summary,
+.reset-filters {
+  @apply cursor-pointer text-brand text-[13px] py-[7px] px-2.5;
+}
+.task-tags > div {
+  @apply absolute z-[5] start-0 top-full bg-surface p-3 w-[min(320px,_80vw)] border border-line rounded-[10px] shadow-[0_10px_30px_#152b4317];
+}
+.reset-filters {
+  @apply ms-auto;
+}
+.reset-filters:hover {
+  @apply [text-decoration:underline];
+}
+@media (max-width: 980px) {
+  .mywork-summary button > div {
+    @apply flex-col items-start gap-px;
+  }
+  .rd-stat > div {
+    @apply block;
+  }
+}
+@media (max-width: 767px) {
+  .reference-shell .reference-content {
+    @apply [padding:14px_12px_30px];
+  }
+  .reference-content .ui-card {
+    @apply p-3.5;
+  }
+  .reference-content h1 {
+    @apply text-[18px];
+  }
+  .reference-dashboard .rd-stats,
+  .mywork-summary {
+    @apply gap-[7px];
+  }
+  .reference-dashboard .rd-stat {
+    @apply p-3 min-h-[110px];
+  }
+  .reference-dashboard .rd-stat > svg {
+    @apply w-[17px] h-[17px] p-1.5;
+  }
+  .reference-dashboard .rd-stat h2 {
+    @apply text-[13px];
+  }
+  .mywork-summary button {
+    @apply py-2.5 px-2 gap-1;
+  }
+  .mywork-summary button > svg {
+    @apply absolute left-2 top-[9px] p-[5px] w-[15px] h-[15px];
+  }
+  .mywork-summary button span {
+    @apply text-[11px] leading-[1.65];
+  }
+  .inbox-page .mywork-row {
+    @apply gap-2 p-3.5 grid-cols-[38px_minmax(0,_1fr)];
+  }
+  .inbox-page .mywork-row > div:nth-last-child(2) {
+    @apply flex items-center gap-2 flex-wrap min-w-0;
+  }
+  .inbox-page .mywork-row > div:nth-last-child(2) p:last-child {
+    @apply m-0;
+  }
+  .inbox-page .mywork-row > span:last-child {
+    @apply hidden;
+  }
+  .task-tags[open] {
+    @apply w-full;
+  }
+  .task-tags > div {
+    @apply static w-full;
+  }
+  .task-page .ui-card > [class~="grid"] {
+    @apply grid-cols-[repeat(2,_minmax(0,_1fr))];
+  }
+  .task-page .ui-card > [class~="grid"] > div:first-child {
+    @apply [grid-column:1/-1];
+  }
+  .projects-view-toolbar .project-search {
+    @apply basis-[70%];
+  }
+  .mywork-toolbar > div[aria-label] {
+    @apply [scrollbar-width:thin];
+  }
+}
+
+.notice-center {
+  @apply grid min-w-0 gap-4 grid-cols-[minmax(0,_1fr)];
+}
+.notice-head,
+.notice-tools,
+.notice-row,
+.notice-actions,
+.notice-tools label {
+  @apply flex flex-wrap items-center gap-2.5;
+}
+.notice-tools,
+.notice-row {
+  @apply py-3.5 px-4;
+}
+.notice-head h1,
+.notice-tools label {
+  @apply me-auto;
+}
+.notice-tools {
+  @apply rounded-[var(--radius)] border border-line bg-surface text-[13px];
+}
+.notice-tools .ui-input {
+  @apply [flex:1_1_190px] max-w-[320px];
+}
+.notice-tools input[type="checkbox"] {
+  @apply accent-brand w-4 h-4;
+}
+.notice-tools .projects-view-switch {
+  @apply flex-wrap max-w-full;
+}
+.notice-center .ui-card {
+  @apply p-2;
+}
+.notice-row > div:first-child {
+  @apply min-w-0 [flex:1_1_240px] [overflow-wrap:anywhere];
+}
+.notice-row {
+  @apply [border-inline-start:3px_solid_transparent];
+}
+.notice-row.unread {
+  @apply bg-tint [border-inline-start-color:var(--accent)] rounded-[8px];
+}
+.notice-row.unread p:first-child {
+  @apply font-semibold;
+}
+.notice-meta {
+  @apply text-[12px] text-muted leading-[2];
+}
+.notice-actions {
+  @apply ms-auto;
+}
+.notice-center p[role="status"] {
+  @apply p-3.5;
+}
+.reference-shell
+  .task-controls
+  .projects-view-switch
+  button[aria-pressed="true"] {
+  @apply bg-brand text-surface;
+}
+@media (max-width: 767px) {
+  .reference-shell:has(.reference-content :is(h1, .meeting-top))
+    .reference-header-main {
+    @apply p-0 min-h-0 [border-bottom:0];
+  }
+  .reference-shell:has(.reference-content :is(h1, .meeting-top))
+    .reference-heading {
+    @apply hidden;
+  }
+  .notice-head h1 {
+    @apply w-full;
+  }
+  .notice-head .ui-secondary {
+    @apply [flex:1_1_120px] text-[12px];
+  }
+  .notice-tools .ui-input {
+    @apply max-w-[none] basis-full;
+  }
+  .notice-tools .projects-view-switch button {
+    @apply min-h-10 px-2;
+  }
+  .notice-row {
+    @apply py-2.5 px-3 gap-1.5;
+  }
+  .notice-actions button {
+    @apply min-h-[38px];
+  }
+  .inbox-page .mywork-toolbar > div[aria-label] {
+    @apply flex-wrap gap-[3px];
+  }
+  .inbox-page .mywork-toolbar button[aria-pressed] {
+    @apply min-h-[38px] py-1.5 px-2 gap-1 text-[12px];
+  }
+}
+
+:root .reference-shell .reference-sidebar,
+:root .reference-shell .reference-mark,
+:root .reference-shell:has(.reference-dashboard) .reference-content {
+  @apply bg-none;
+}

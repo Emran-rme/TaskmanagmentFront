@@ -1,3 +1,4 @@
+import { classicView, preferenceKey } from "../lib/appearance";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -20,6 +21,7 @@ export default function HeaderMenu({
   user: User | null;
   logout: () => void;
 }) {
+  const [storageError, setStorageError] = useState(false);
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -84,11 +86,20 @@ export default function HeaderMenu({
         >
           <div className="mb-2 border-b border-slate-100 px-3 py-3 dark:border-slate-700">
             <p className="font-bold">{user?.name}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {user?.activeRoleName || ({ Admin: "مدیر سامانه", Manager: "مدیر", Member: "کارشناس", Viewer: "مشاهده‌گر" } as Record<string, string>)[user?.role || ""]}
-              {" · "}{user?.company === "*" ? "کل گروه" : user?.company}
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
+              {user?.activeRoleName ||
+                (
+                  {
+                    Admin: "مدیر سامانه",
+                    Manager: "مدیر",
+                    Member: "کارشناس",
+                    Viewer: "مشاهده‌گر",
+                  } as Record<string, string>
+                )[user?.role || ""]}
+              {" · "}
+              {user?.company === "*" ? "کل گروه" : user?.company}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
               {jalali(iso(new Date()))}
             </p>
           </div>
@@ -118,6 +129,49 @@ export default function HeaderMenu({
             <span>حالت نمایش</span>
             <ThemeToggle />
           </div>
+          {user && (
+            <div className="space-y-2 px-3 py-2 text-sm">
+              <div>نمای سامانه</div>
+              <div
+                role="group"
+                aria-label="نمای سامانه"
+                className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+              >
+                {(["modern", "classic"] as const).map((mode) => {
+                  const selected = classicView === (mode === "classic");
+                  return (
+                    <button
+                      type="button"
+                      key={mode}
+                      aria-pressed={selected}
+                      className="rounded-lg px-2 py-2 text-xs text-slate-600 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:text-sky-800 aria-pressed:shadow-sm dark:text-slate-300 dark:aria-pressed:bg-sky-800 dark:aria-pressed:text-white"
+                      onClick={() => {
+                        if (selected) return;
+                        if (
+                          document.querySelector("main form, dialog[open]") &&
+                          !confirm(
+                            "صفحه بازخوانی می‌شود و تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟",
+                          )
+                        )
+                          return;
+                        try {
+                          localStorage.setItem(preferenceKey(user.id), mode);
+                          window.location.reload();
+                        } catch {
+                          setStorageError(true);
+                        }
+                      }}
+                    >
+                      {mode === "modern" ? "نمای جدید" : "نمای قبلی"}
+                    </button>
+                  );
+                })}
+              </div>
+              {storageError && (
+                <p role="alert">مرورگر اجازه ذخیره انتخاب را نداد.</p>
+              )}
+            </div>
+          )}
           <button
             type="button"
             className={row + " text-rose-600 dark:text-rose-400"}

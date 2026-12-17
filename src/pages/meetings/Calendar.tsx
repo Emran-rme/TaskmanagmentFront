@@ -14,7 +14,6 @@ import {
 } from "../../lib/jalali";
 import { can, type RootState, useWorkspaceQuery } from "../../store";
 import type { Row } from "./model";
-import "../meetings.css";
 type Entry = {
   id: string;
   title: string;
