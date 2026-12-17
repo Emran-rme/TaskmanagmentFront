@@ -19,6 +19,7 @@ import { toast } from "react-toastify";
 import { normalize } from "../lib/personnel";
 import { newMeeting } from "../lib/meetingDraft";
 import {
+  meetingStage,
   type MeetingAction,
   time,
   type Data,
@@ -167,15 +168,34 @@ export default function Meetings() {
       setEditing(false);
       open(saved);
       const publish = key === "publish";
-      if (key === "minutes" || publish || editing)
+      if (
+        key === "minutes" ||
+        key === "request-signatures" ||
+        publish ||
+        editing
+      )
         dispatch(api.util.invalidateTags(["Workspace", "Detail", "Notices"]));
       set({
         ...data,
         items: [saved, ...data.items.filter((m) => m.id !== saved.id)],
       });
       changed.current = false;
-      tell(publish ? "جلسه منتشر و دعوت‌ها ثبت شد." : "تغییرات ثبت شد.");
+      tell(
+        key === "request-signatures"
+          ? "درخواست امضا برای اعضا ثبت شد."
+          : publish
+            ? "جلسه منتشر و دعوت‌ها ثبت شد."
+            : "تغییرات ثبت شد.",
+      );
     });
+  }
+  function confirmSignature(key: "sign" | "request-signatures") {
+    if (changed.current) return warn("ابتدا تغییرات صورت‌جلسه را ذخیره کنید.");
+    const question =
+      key === "sign"
+        ? "صورت‌جلسه را امضا می‌کنید؟ پس از امضا ویرایش ممکن نیست."
+        : "صورت‌جلسه برای امضای همه اعضا ارسال شود؟";
+    if (confirm(question)) action(key);
   }
   const d = row?.doc.draft;
   const edit = allow("draft");
@@ -339,7 +359,7 @@ export default function Meetings() {
                                 : "meeting-state"
                             }
                           >
-                            {m.published ? "تأیید شده" : "پیش‌نویس"}
+                            {meetingStage(m)}
                           </span>
                         </td>
                         <td>
@@ -420,6 +440,19 @@ export default function Meetings() {
                           ویرایش جلسه
                         </button>
                       )}
+                    {!reportId &&
+                      d.secretary === me &&
+                      allow("minutes") &&
+                      row.doc.minutes.length > 0 &&
+                      !row.doc.sentForSignatureAt &&
+                      !row.doc.signatures.length && (
+                        <button
+                          className="primary"
+                          onClick={() => confirmSignature("request-signatures")}
+                        >
+                          ارسال برای امضا
+                        </button>
+                      )}
                     {reportId && (
                       <button onClick={back}>بازگشت به جلسات</button>
                     )}
@@ -446,36 +479,14 @@ export default function Meetings() {
                   </div>
                   <MeetingRecord
                     meeting={row}
+                    onSign={() => confirmSignature("sign")}
                     readOnly={!!reportId}
                     {...{ data, me, allow, action }}
                   />
                   {!reportId &&
-                    allow("sign") &&
-                    d.members.includes(me) &&
-                    row.doc.minutes.length > 0 &&
-                    !row.doc.signatures.some((s) => s.userId === me) && (
-                      <button
-                        className="primary"
-                        onClick={() => {
-                          if (changed.current)
-                            return warn(
-                              "ابتدا تغییرات صورت‌جلسه را ذخیره کنید.",
-                            );
-                          if (
-                            confirm(
-                              "متن ذخیره‌شده را امضا می‌کنید؟ پس از امضا ویرایش ممکن نیست.",
-                            )
-                          )
-                            action("sign");
-                        }}
-                      >
-                        امضای صورت‌جلسه
-                      </button>
-                    )}
-                  {!reportId &&
                     !row.doc.signatures.length &&
                     allow("minutes") &&
-                    (row.ownerId === me || d.secretary === me) && (
+                    d.secretary === me && (
                       <Minutes
                         touched={() => {
                           changed.current = true;

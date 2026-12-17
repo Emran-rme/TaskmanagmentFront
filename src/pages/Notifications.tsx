@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { notificationTarget } from "../lib/notificationTarget";
 import { useState } from "react";
 import DeleteButton from "../components/DeleteButton";
 import { useNoticesQuery, useMutateMutation, errorText, store } from "../store";
@@ -156,9 +158,13 @@ export default function Notifications() {
         ))}
       </div>
       <Card>
+        {!n.some((x) => !channel || x.channel === channel) && (
+          <p role="status">اعلانی وجود ندارد.</p>
+        )}
         <div className="divide-y dark:divide-slate-700">
           {n
             .filter((x) => !channel || x.channel === channel)
+            .map((x) => ({ ...x, target: notificationTarget(x) }))
             .map((x) => (
               <div
                 className={
@@ -168,7 +174,18 @@ export default function Notifications() {
                 key={x.id}
               >
                 <div>
-                  <p className="text-sm leading-8">{x.message}</p>
+                  <p className="text-sm leading-8">
+                    {x.target ? (
+                      <Link
+                        className="text-brand hover:underline"
+                        to={x.target}
+                      >
+                        {x.message}
+                      </Link>
+                    ) : (
+                      x.message
+                    )}
+                  </p>
                   <DeleteButton
                     entity="notifications"
                     id={x.id}
@@ -177,7 +194,9 @@ export default function Notifications() {
                   />
                   <p className="text-[10px] text-slate-400">
                     {x.channel} · {jalali(x.createdAt)} · {x.status}
-                    {x.moduleId && " · ماژول: " + (x.moduleId === "sms-rahyab" ? "نواوران" : x.moduleId)}
+                    {x.moduleId &&
+                      " · ماژول: " +
+                        (x.moduleId === "sms-rahyab" ? "نواوران" : x.moduleId)}
                     {x.providerReference &&
                       " · شناسه سرویس: " + x.providerReference}
                   </p>

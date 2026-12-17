@@ -1,11 +1,19 @@
 import { CalendarDays, Eye, MapPin, UserRound, Video } from "lucide-react";
 import { fa, jalali } from "../../lib/jalali";
-import { agendaOf, modes, stamp, type Row, type Data } from "./model";
+import {
+  meetingStage,
+  agendaOf,
+  modes,
+  stamp,
+  type Row,
+  type Data,
+} from "./model";
 export function MeetingRecord({
   meeting: m,
   data,
   me,
   readOnly,
+  onSign,
   allow,
   action,
 }: {
@@ -13,12 +21,15 @@ export function MeetingRecord({
   data: Data;
   me: number;
   readOnly: boolean;
+  onSign?: () => void;
   allow: (k: string) => boolean;
   action: (k: "follow" | "approve", body: unknown) => void;
 }) {
   const name = (id: number | null) =>
     id ? data.people[id] || "کاربر " + id : "—";
   const { draft, signatures, minutes, history } = m.doc;
+  const stage = meetingStage(m);
+  const signing = !!m.doc.sentForSignatureAt || signatures.length > 0;
   const complete = signatures.length === draft.members.length;
   return (
     <>
@@ -87,7 +98,7 @@ export function MeetingRecord({
       <h3 className="record-members">
         اعضا و امضاها{" "}
         <small>
-          {fa(signatures.length)} از {fa(draft.members.length)} امضا
+          {stage} · {fa(signatures.length)} از {fa(draft.members.length)} امضا
         </small>
       </h3>
       <div className="meet-scroll">
@@ -109,11 +120,29 @@ export function MeetingRecord({
                   <td>{data.contacts[id]?.company || m.company}</td>
                   <td>{data.contacts[id]?.position}</td>
                   <td>
-                    <span
-                      className={s ? "meeting-state live" : "meeting-state"}
-                    >
-                      {s ? stamp(s.signedAt) : "در انتظار امضا"}
-                    </span>
+                    {s ? (
+                      <span className="meeting-state live">
+                        {stamp(s.signedAt)}
+                      </span>
+                    ) : signing &&
+                      !readOnly &&
+                      me === id &&
+                      allow("sign") &&
+                      onSign ? (
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={onSign}
+                      >
+                        امضای صورت‌جلسه
+                      </button>
+                    ) : (
+                      <span className="meeting-state">
+                        {signing && me === id && !readOnly && !allow("sign")
+                          ? "فاقد مجوز امضا"
+                          : stage}
+                      </span>
+                    )}
                   </td>
                 </tr>
               );

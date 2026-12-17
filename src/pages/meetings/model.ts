@@ -44,6 +44,7 @@ export type Row = {
   doc: {
     draft: Draft;
     minutes: Minute[];
+    sentForSignatureAt?: string | null;
     signatures: { userId: number; signedAt: string }[];
     history: {
       decisionId: string;
@@ -86,4 +87,19 @@ export const agendaOf = (d: Draft) =>
         },
       ];
 export type MeetingAction =
-  "draft" | "agenda" | "publish" | "minutes" | "sign" | "follow" | "approve";
+  | "draft"
+  | "agenda"
+  | "publish"
+  | "minutes"
+  | "request-signatures"
+  | "sign"
+  | "follow"
+  | "approve";
+
+export function meetingStage({ published, doc }: Row) {
+  if (!published) return "پیش‌نویس";
+  if (!doc.minutes.length) return "در انتظار تدوین صورت‌جلسه";
+  if (doc.signatures.length === doc.draft.members.length) return "نهایی شده";
+  if (doc.sentForSignatureAt || doc.signatures.length) return "در انتظار امضا";
+  return "در انتظار ارسال برای امضا";
+}
