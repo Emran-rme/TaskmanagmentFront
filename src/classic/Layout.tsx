@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from "react-redux";
 import {
   LayoutDashboard,
   ClipboardList,
+  Network,
   CalendarCheck2,
   Bell,
   FolderKanban,
@@ -39,6 +40,7 @@ const nav = [
   ["/", "میز کار", LayoutDashboard, "work"],
   ["/notes", "یادداشت‌ها", ClipboardList, "work"],
   ["/my-calendar", "تقویم", CalendarCheck2, "work"],
+  ["/organization", "چارت سازمانی", Network, "work"],
   ["/meetings", "مدیریت جلسات", CalendarCheck2, "work"],
   ["/inbox", "کارتابل وظایف", ClipboardList, "work"],
   ["/projects", "پروژه‌ها", FolderKanban, "work"],

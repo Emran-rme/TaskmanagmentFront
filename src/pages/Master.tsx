@@ -1,9 +1,10 @@
+import RoleList from "../components/RoleList";
 import GrantSwitches from "../components/GrantSwitches";
 import {matches} from "../lib/personnel";
 import {PersonnelPanel} from "./Collaboration";
 import PermissionDefinitions, { type PermissionDefinition } from "../components/PermissionDefinitions";
 import { useSearchParams } from "react-router-dom";
-import CheckboxList from "../components/CheckboxList";
+import CompanyScopePicker from "../components/CompanyScopePicker";
 import OrganizationUnitEditor from "../components/OrganizationUnitEditor";
 import OrganizationTreeSelect from "../components/OrganizationTreeSelect";
 import DefinitionDialog from "../components/DefinitionDialog";
@@ -117,7 +118,7 @@ export default function Master() {
               setOpen(true);
             }}
           >
-            افزودن رکورد
+            {tab === "roles" ? "افزودن نقش" : "افزودن رکورد"}
           </button>
         )}
       </div>
@@ -326,25 +327,22 @@ export default function Master() {
                       <legend className="mb-3 text-sm font-bold">
                         محدوده شرکتی
                       </legend>
-                      <CheckboxList
-                        name="companies"
-                        defaultValues={JSON.parse(
-                          editing?.companiesJson || "[]",
-                        )}
+                      <CompanyScopePicker
+                        initial={JSON.parse(editing?.companiesJson || "[]")}
                         disabled={isLoading}
-                        items={[
-                          { value: "*", label: "کل گروه" },
-                          ...companies.map((company: any) => ({
-                            value: company.name,
-                            label: company.name,
-                          })),
-                        ]}
+                        companies={companies.map((company: { name: string }) => company.name)}
                       />
                     </fieldset>
                     <fieldset className="md:col-span-2">
                       <legend className="mb-3 text-sm font-bold">مجوزها</legend>
 <GrantSwitches name="permissions" disabled={isLoading} defaultValues={selectedPermissions}
- items={definitions.map(p=>({value:p.key,label:p.label}))}/>
+ items={definitions.map(p => ({
+   value: p.key,
+   label: p.label,
+   operations: p.operationsJson
+     ? JSON.parse(p.operationsJson).map((key: string) => definitions.find(entry => entry.key === key)?.label ?? key)
+     : undefined,
+ }))}/>
                     </fieldset>
                   </>
                 )}
@@ -363,7 +361,16 @@ export default function Master() {
               </form>
             </DefinitionDialog>
           )}
-          {tab !== "units" && (
+          {tab === "roles" && (
+            <RoleList
+              roles={d.roles}
+              duties={d.projectDutyIds}
+              busy={isLoading}
+              edit={role => { setEditing(role); setOpen(true); }}
+              remove={role => void action("master/roles/" + role.id, "DELETE")}
+            />
+          )}
+          {tab === "personnel" && (
             <Card>
               <div className="overflow-auto">
                 <table className="w-full text-right text-sm">
@@ -382,7 +389,7 @@ export default function Master() {
                         className="border-b border-sky-100 dark:border-slate-700"
                       >
                         <td className="p-4">
-                          <strong>{r.name}</strong>{tab==="roles"&&d.projectDutyIds?.includes(r.id)&&<small className="mr-2 text-sky-600">ویژه اعضای پروژه</small>}
+                          <strong>{r.name}</strong>
                           <p className="text-xs text-slate-400">
                             {r.code || ""}
                           </p>

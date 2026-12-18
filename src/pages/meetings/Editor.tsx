@@ -1,4 +1,4 @@
-import { attendeeIds } from "../../lib/meetingDraft";
+import { attendeeIds, presenterIds } from "../../lib/meetingDraft";
 import { CalendarDays, Users, FileText } from "lucide-react";
 import { useState } from "react";
 import DatePicker from "../../components/JalaliDatePicker";
@@ -129,7 +129,7 @@ export function Editor({
     [title, room] = useState(""),
     [address, addr] = useState(""),
     [company, selectCompany] = useState(data.company);
-  const [guest, changeGuest] = useState({ name: "", mobile: "" });
+  const [guest, changeGuest] = useState({ name: "", mobile: "", email: "" });
   const empty = () =>
     ({
       id: crypto.randomUUID(),
@@ -138,6 +138,10 @@ export function Editor({
       minutes: null,
     }) as Item;
   const [item, change] = useState<Item>(empty);
+  const selected = presenterIds(item);
+  function setPresenters(ids: number[]) {
+    change({ ...item, presenter: ids[0] ?? null, presenters: ids });
+  }
   const edit = allow("draft"),
     agenda = allow("agenda");
   function patch(p: Partial<Draft>) {
@@ -408,7 +412,7 @@ export function Editor({
                         )
                       ) : id === d.observer ? (
                         "ناظر"
-                      ) : d.agenda.some((a) => a.presenter === id) ? (
+                      ) : d.agenda.some((a) => presenterIds(a).includes(id)) ? (
                         "ارائه‌دهنده"
                       ) : (
                         <button
@@ -427,7 +431,12 @@ export function Editor({
               })}
               {guests.map((g) => (
                 <tr key={g.mobile}>
-                  <td>{g.name}</td>
+                  <td>
+                    {g.name}
+                    <small className="block break-all" dir="ltr">
+                      {g.email}
+                    </small>
+                  </td>
                   <td>بیرون سازمان</td>
                   <td>—</td>
                   <td>{g.mobile}</td>
@@ -471,16 +480,34 @@ export function Editor({
                   })
                 }
               />
+              <input
+                type="email"
+                dir="ltr"
+                placeholder="name@example.com"
+                aria-label="ایمیل مهمان"
+                value={guest.email}
+                onChange={(e) =>
+                  changeGuest({ ...guest, email: e.target.value.trim() })
+                }
+              />
               <button
+                type="button"
                 onClick={() => {
                   if (
                     !guest.name.trim() ||
+                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email) ||
+                    guests.some(
+                      (g) =>
+                        g.email?.toLowerCase() === guest.email.toLowerCase(),
+                    ) ||
                     !/^09[0-9]{9}$/.test(guest.mobile) ||
                     guests.some((g) => g.mobile === guest.mobile)
                   )
-                    return warn("نام و شماره معتبر و غیرتکراری وارد کنید.");
+                    return warn(
+                      "نام، ایمیل و شماره همراه معتبر و غیرتکراری وارد کنید.",
+                    );
                   patch({ guests: [...guests, guest] });
-                  changeGuest({ name: "", mobile: "" });
+                  changeGuest({ name: "", mobile: "", email: "" });
                 }}
               >
                 افزودن مهمان
@@ -505,7 +532,7 @@ export function Editor({
             <thead>
               <tr>
                 <th>عنوان بند</th>
-                <th>مسئول</th>
+                <th>مسئولان ارائه</th>
                 <th>دقیقه</th>
                 <th>ترتیب و ویرایش</th>
               </tr>
@@ -514,7 +541,7 @@ export function Editor({
               {d.agenda.map((a, i) => (
                 <tr key={a.id}>
                   <td>{a.title}</td>
-                  <td>{a.presenter && data.people[a.presenter]}</td>
+                  <td>{presenterIds(a).map((id) => data.people[id]).join("، ")}</td>
                   <td>{a.minutes}</td>
                   <td>
                     {agenda && (
@@ -555,12 +582,30 @@ export function Editor({
                   onChange={(e) => change({ ...item, title: e.target.value })}
                 />
               </label>
-              <Finder
-                label="مسئول ارائه"
-                data={data}
-                pick={(id) => change({ ...item, presenter: id })}
-                value={item.presenter}
-              />
+              <div className="min-w-0">
+                <Finder
+                  label="مسئولان ارائه"
+                  data={data}
+                  exclude={selected}
+                  pick={(id) => setPresenters([...selected, id])}
+                />
+                {selected.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {selected.map((id) => (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-1 text-xs text-sky-900 dark:bg-sky-950 dark:text-sky-100"
+                          aria-label={`حذف ${data.people[id]} از مسئولان ارائه`}
+                          onClick={() => setPresenters(selected.filter((user) => user !== id))}
+                        >
+                          {data.people[id]} <span aria-hidden="true">×</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <label>
                 زمان تقریبی (دقیقه)
                 <input
@@ -578,12 +623,12 @@ export function Editor({
                 run(async () => {
                   if (
                     !item.title.trim() ||
-                    !item.presenter ||
+                    selected.length === 0 ||
                     !item.minutes ||
                     item.minutes < 1 ||
                     !Number.isInteger(item.minutes)
                   )
-                    throw Error("عنوان، مسئول و زمان بند را مشخص کنید.");
+                    throw Error("عنوان، حداقل یک مسئول و زمان بند را مشخص کنید.");
                   const old = d.agenda.find((a) => a.id === item.id);
                   if (
                     !from ||
@@ -593,7 +638,15 @@ export function Editor({
                     throw Error(
                       "زمان بند از ظرفیت جلسه بیشتر است یا ساعت تعیین نشده است.",
                     );
-                  await available(item.presenter);
+                  for (const id of selected) {
+                    try {
+                      await available(id);
+                    } catch (error) {
+                      if (error instanceof Error)
+                        throw Error(data.people[id] + " — " + error.message);
+                      throw error;
+                    }
+                  }
                   patch({
                     agenda: old
                       ? d.agenda.map((a) => (a === old ? item : a))

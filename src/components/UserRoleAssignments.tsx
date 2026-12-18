@@ -1,3 +1,4 @@
+import { Plus, Search, X, Check } from "lucide-react";
 import { useState } from "react";
 import DefinitionDialog from "./DefinitionDialog";
 import DefinitionPicker from "./DefinitionPicker";
@@ -9,8 +10,15 @@ export type AssignmentData = {
   personnel: { id: string; name: string; code: string }[];
   units: { id: string; name: string; type: string; parentId?: string | null }[];
   projectDutyIds?: string[];
-  roles: { id: string; name: string; companiesJson: string }[];
+  roles: {
+    id: string;
+    name: string;
+    companiesJson: string;
+    permissionsJson?: string;
+  }[];
+  positions: Slot[];
   assignments: {
+    positionId: string;
     userId: number;
     roleId: string;
     company?: string;
@@ -71,7 +79,7 @@ export default function UserRoleAssignments({
       )}
       {selected && (
         <DefinitionDialog
-          title="پرونده پرسنلی و نقش‌های کاربر"
+          title="پرونده پرسنلی و جایگاه‌های کاربر"
           busy={isLoading}
           onClose={() => setSelectedId(null)}
           navigator={
@@ -103,14 +111,7 @@ export default function UserRoleAssignments({
                   method: "PUT",
                   body: {
                     personnelId: form.get("personnelId") || null,
-                    roleIds: form.getAll("roleIds"),
-                    bindings: form
-                      .getAll("roleIds")
-                      .map((id) => ({
-                        roleId: id,
-                        company: form.get("company-" + id) || null,
-                        unitId: form.get("unit-" + id) || null,
-                      })),
+                    ...assignmentPayload(form),
                   },
                 }).unwrap();
                 setSelectedId(null);
@@ -142,15 +143,7 @@ export default function UserRoleAssignments({
               </Field>
             </div>
             <fieldset className="sm:col-span-2" disabled={isLoading}>
-              <legend className="mb-3 text-sm font-bold">نقش‌های مجاز</legend>
-              {data.roles.filter(r=>!data.projectDutyIds?.includes(r.id)).map((role) => (
-                <RoleBinding
-                  key={role.id}
-                  data={data}
-                  role={role}
-                  userId={selected.id}
-                />
-              ))}
+              <Positions data={data} userId={selected.id} />
             </fieldset>
             <div className="definition-actions flex gap-3 sm:col-span-2">
               <button className={button} disabled={isLoading}>
@@ -172,99 +165,328 @@ export default function UserRoleAssignments({
   );
 }
 
-function RoleBinding({
-  data,
-  role,
-  userId,
-}: {
-  data: AssignmentData;
-  role: AssignmentData["roles"][number];
-  userId: number;
-}) {
-  const link = data.assignments.find(
-    (a) => a.userId === userId && a.roleId === role.id,
+type Slot = {
+  id?: string;
+  roleId: string;
+  company?: string | null;
+  unitId?: string | null;
+};
+
+function assignmentPayload(form: FormData) {
+  const values = form
+    .getAll("positions")
+    .map((value) => JSON.parse(String(value)) as Slot);
+  return {
+    roleIds: [...new Set(values.map((value) => value.roleId))],
+    bindings: values.map(({ id, ...value }) => ({ ...value, positionId: id })),
+  };
+}
+
+function Positions({ data, userId }: { data: AssignmentData; userId: number }) {
+  const roles = data.roles.filter((r) => !data.projectDutyIds?.includes(r.id));
+  const [selected, setSelected] = useState<Slot[]>(() =>
+    data.assignments
+      .filter((a) => a.userId === userId)
+      .map((a) => ({
+        id: a.positionId,
+        roleId: a.roleId,
+        company: a.company,
+        unitId: a.unitId,
+      })),
   );
-  const [enabled, toggle] = useState(!!link);
-  const [company, setCompany] = useState(link?.company ?? "");
-  const [unit, setUnit] = useState(link?.unitId ?? "");
-  const scope: string[] = JSON.parse(role.companiesJson);
-  const companies = data.units.filter(
-    (u) =>
-      ["شرکت مادر", "شرکت تابعه"].includes(u.type) &&
-      (scope.includes("*") || scope.includes(u.name)),
-  );
-  const allowed = new Set(
-    companies.filter((c) => !company || c.name === company).map((c) => c.id),
-  );
+  const [mode, setMode] = useState<"existing" | "new" | null>(null);
+  const [query, setQuery] = useState("");
+  const [roleId, setRoleId] = useState("");
+  const [unitId, setUnitId] = useState("");
+  const [group, setGroup] = useState(false);
+  const role = roles.find((r) => r.id === roleId);
+  const scope: string[] = JSON.parse(role?.companiesJson || "[]");
   const byId = new Map(data.units.map((u) => [u.id, u]));
-  function path(id: string) {
-    const seen = new Set<string>(),
-      parts: string[] = [];
-    let node = byId.get(id);
+  function chart(id?: string | null) {
+    const labels: string[] = [];
+    const seen = new Set<string>();
+    let node = id ? byId.get(id) : undefined;
     while (node && !seen.has(node.id)) {
       seen.add(node.id);
-      parts.unshift(node.name);
+      labels.unshift(node.name);
       if (["شرکت مادر", "شرکت تابعه"].includes(node.type))
-        return allowed.has(node.id) ? parts.join(" / ") : "";
+        return { owner: node, label: labels.join(" / ") };
       node = node.parentId ? byId.get(node.parentId) : undefined;
     }
-    return "";
   }
+  const isSystem = (id: string) =>
+    JSON.parse(
+      roles.find((r) => r.id === id)?.permissionsJson || "[]",
+    ).includes("system.admin");
+  const owner = chart(unitId)?.owner;
+  const canExpand =
+    owner?.type === "شرکت مادر" && (scope.includes("*") || scope.length > 1);
+  const candidate = {
+    roleId,
+    unitId,
+    company: canExpand && group ? null : owner?.name,
+  };
+  function matches(slot: Slot, other: Slot) {
+    return (
+      slot.roleId === other.roleId &&
+      slot.unitId === other.unitId &&
+      (slot.company ?? null) === (other.company ?? null)
+    );
+  }
+  function changeMode(next: typeof mode) {
+    setMode(next);
+    setRoleId("");
+    setUnitId("");
+    setGroup(false);
+    setQuery("");
+  }
+  function add(slot: Slot) {
+    if (selected.some((current) => matches(current, slot))) return;
+    setSelected([...selected, slot]);
+    changeMode(null);
+  }
+  function describe(slot: Slot) {
+    const roleName =
+      roles.find((r) => r.id === slot.roleId)?.name ?? "نقش غیرفعال";
+    const path = chart(slot.unitId);
+    const unitName = slot.unitId && byId.get(slot.unitId)?.name;
+    const label =
+      slot.company ||
+      path?.owner.name ||
+      (isSystem(slot.roleId) ? "سراسری" : "بدون واحد");
+    const detail = [label, unitName !== label && unitName]
+      .filter(Boolean)
+      .join(" · ");
+    const conflict = isSystem(slot.roleId) && !!(slot.unitId || slot.company);
+    return { roleName, detail, path: path?.label, conflict };
+  }
+  function details(slot: Slot) {
+    const { roleName, detail, path, conflict } = describe(slot);
+    return (
+      <span className="min-w-0 flex-1 break-words text-right" title={path}>
+        <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+          {roleName}
+        </span>
+        <span className="mt-1 block text-xs leading-5 text-slate-600 dark:text-slate-300">
+          {detail}
+          {!slot.company && slot.unitId && " · محدوده نقش"}
+        </span>
+        {conflict && (
+          <span className="block text-xs text-amber-700 dark:text-amber-300">
+            تداخل با مجوز مدیر کل سامانه
+          </span>
+        )}
+      </span>
+    );
+  }
+  const normalize = (value: string) =>
+    value
+      .replace(/ي/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/[آأإ]/g, "ا")
+      .replace(/[‌\s]+/g, "")
+      .toLowerCase();
+  const includes = (label: string) =>
+    normalize(label).includes(normalize(query));
+  const options = data.positions.filter((p) => {
+    if (
+      !roles.some((r) => r.id === p.roleId) ||
+      selected.some((s) => matches(s, p))
+    )
+      return false;
+    const text = describe(p);
+    if (text.conflict || (!p.unitId && !isSystem(p.roleId))) return false;
+    return includes([text.roleName, text.detail, text.path].join(" "));
+  });
+  const units = data.units.filter((unit) => {
+    const path = chart(unit.id);
+    return (
+      path &&
+      (scope.includes("*") || scope.includes(path.owner.name)) &&
+      includes(path.label)
+    );
+  });
+  const row = "flex w-full min-w-0 items-center gap-3 px-3 py-2 text-right";
+  const option =
+    row +
+    " hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:hover:bg-slate-700";
   return (
-    <div className="border-b py-3">
-      <label>
-        <input
-          type="checkbox"
-          name="roleIds"
-          value={role.id}
-          checked={enabled}
-          onChange={(e) => toggle(e.target.checked)}
-        />{" "}
-        {role.name}
-      </label>
-      {enabled && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="محدوده شرکت">
-            <select
-              className={input}
-              name={"company-" + role.id}
-              value={company}
-              onChange={(e) => {
-                setCompany(e.target.value);
-                setUnit("");
-              }}
-            >
-              <option value="">تمام محدوده مجاز نقش</option>
-              {companies.map((c) => (
-                <option key={c.id}>{c.name}</option>
-              ))}
-              {company && !companies.some((c) => c.name === company) && (
-                <option value={company}>خارج از محدوده · {company}</option>
+    <>
+      <legend className="sr-only">جایگاه‌های سازمانی</legend>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <strong className="text-sm">
+          جایگاه‌ها ({selected.length.toLocaleString("fa-IR")})
+        </strong>
+        <button
+          type="button"
+          className={secondary}
+          aria-expanded={!!mode}
+          onClick={(e) => {
+            const field = e.currentTarget.closest("fieldset");
+            if (!mode)
+              requestAnimationFrame(() =>
+                field?.scrollIntoView({ block: "start" }),
+              );
+            changeMode(mode ? null : "existing");
+          }}
+        >
+          {mode ? <X size={15} /> : <Plus size={15} />}{" "}
+          {mode ? "بستن" : "افزودن جایگاه"}
+        </button>
+      </div>
+      {mode && (
+        <div className="mb-3 space-y-3 rounded-xl border border-sky-200 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-900">
+          <div className="flex gap-1 rounded-lg bg-slate-200/70 p-1 dark:bg-slate-800">
+            {(["existing", "new"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className="flex-1 rounded-md py-2 text-xs font-medium aria-pressed:bg-white aria-pressed:text-sky-800 aria-pressed:shadow-sm dark:aria-pressed:bg-sky-900 dark:aria-pressed:text-white"
+                aria-pressed={mode === tab}
+                onClick={() => changeMode(tab)}
+              >
+                {tab === "existing" ? "جایگاه موجود" : "تعریف جایگاه جدید"}
+              </button>
+            ))}
+          </div>
+          {mode === "new" && (
+            <Field label="نقش جایگاه">
+              <select
+                className={input}
+                value={roleId}
+                onChange={(e) => {
+                  setRoleId(e.target.value);
+                  setUnitId("");
+                  setGroup(false);
+                  setQuery("");
+                }}
+              >
+                <option value="">انتخاب نقش</option>
+                {roles
+                  .filter((r) => !isSystem(r.id))
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          {(mode === "existing" || role) && (
+            <>
+              <div className="relative">
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute right-3 top-3.5 text-slate-400"
+                />
+                <input
+                  type="search"
+                  autoFocus
+                  aria-label="جستجوی جایگاه"
+                  value={query}
+                  className={input + " !pr-10"}
+                  placeholder={
+                    mode === "existing"
+                      ? "جستجوی نقش، شرکت یا واحد"
+                      : "جستجوی شرکت یا واحد"
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <div className="max-h-56 divide-y divide-slate-200 overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface dark:divide-slate-700">
+                {mode === "existing"
+                  ? options.map((p) => (
+                      <button
+                        type="button"
+                        key={p.id}
+                        className={option}
+                        onClick={() => add(p)}
+                      >
+                        {details(p)}
+                        <Plus size={17} className="shrink-0 text-brand" />
+                      </button>
+                    ))
+                  : units.map((u) => (
+                      <button
+                        type="button"
+                        key={u.id}
+                        className={option}
+                        aria-pressed={unitId === u.id}
+                        onClick={() => {
+                          setUnitId(u.id);
+                          setGroup(false);
+                        }}
+                      >
+                        <span className="min-w-0 flex-1 break-words text-sm">
+                          {u.name}
+                          <span className="mt-1 block text-xs leading-5 text-muted">
+                            {chart(u.id)?.label}
+                          </span>
+                        </span>
+                        {unitId === u.id && <Check size={17} />}
+                      </button>
+                    ))}
+                {!(mode === "existing" ? options : units).length && (
+                  <p className="p-4 text-center text-xs text-muted">
+                    موردی پیدا نشد
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+          {mode === "new" && owner && (
+            <>
+              <p className="break-words text-xs leading-5">
+                {chart(unitId)?.label}
+              </p>
+              {canExpand && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={group}
+                    onChange={(e) => setGroup(e.target.checked)}
+                  />
+                  تمام شرکت‌های مجاز نقش
+                </label>
               )}
-            </select>
-          </Field>
-          <Field label="جایگاه سازمانی">
-            <select
-              className={input}
-              name={"unit-" + role.id}
-              value={unit}
-              onChange={(e) => setUnit(e.target.value)}
-            >
-              <option value="">تعیین نشده</option>
-              {data.units
-                .filter((u) => path(u.id))
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {path(u.id)}
-                  </option>
-                ))}
-              {unit && !path(unit) && (
-                <option value={unit}>نیاز به بازبینی جایگاه</option>
-              )}
-            </select>
-          </Field>
+              <button
+                type="button"
+                className={secondary}
+                disabled={selected.some((p) => matches(p, candidate))}
+                onClick={() => add(candidate)}
+              >
+                افزودن به فهرست
+              </button>
+            </>
+          )}
         </div>
       )}
-    </div>
+      <ul className="divide-y divide-slate-200 rounded-xl border border-line dark:divide-slate-700">
+        {selected.map((slot, index) => (
+          <li className={row} key={slot.id ?? index}>
+            <input
+              type="hidden"
+              name="positions"
+              value={JSON.stringify(slot)}
+            />
+            {details(slot)}
+            <button
+              type="button"
+              className="shrink-0 rounded-md p-2 text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950"
+              title="حذف انتساب"
+              aria-label={"حذف انتساب " + describe(slot).roleName}
+              onClick={() =>
+                setSelected(selected.filter((_, n) => n !== index))
+              }
+            >
+              <X size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

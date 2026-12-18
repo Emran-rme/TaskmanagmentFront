@@ -23,3 +23,14 @@ test("ordinary creators are invited once even with multiple meeting duties", () 
     [8, 9],
   );
 });
+
+test("all presenters are invited once across both old and new agenda items", () => {
+  const { draft } = newMeeting("Group", 7, false).doc;
+  const agenda = [
+    { presenter: 9 },
+    { presenter: 7, presenters: [7, 9, 10] },
+    { presenter: 10, presenters: [10, 11] },
+  ];
+  assert.deepEqual(attendeeIds({ ...draft, agenda }), [7, 9, 10, 11]);
+  assert.deepEqual(attendeeIds({ ...draft, agenda: agenda.slice(0, 2) }), [7, 9, 10]);
+});

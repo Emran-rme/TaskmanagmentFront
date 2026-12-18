@@ -26,7 +26,7 @@ export default function SettingsNavigation() {
     { path: "/kanban", label: "برد کانبان", icon: Columns3, visible: true },
     {
       path: "/organization",
-      label: "هولدینگ و شرکت‌ها",
+      label: "چارت سازمانی",
       icon: Workflow,
       visible: true,
     },

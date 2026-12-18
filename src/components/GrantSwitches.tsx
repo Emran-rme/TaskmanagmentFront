@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { normalize } from "../lib/personnel";
-type Option = { value: string; label: string };
+import PermissionHelp from "./PermissionHelp";
+import { permissionHelp } from "../lib/permissionHelp";
+
+type Option = { value: string; label: string; operations?: string[] };
+const categories: Record<string, string> = {
+  referrals: "ارجاع وظایف",
+  projects: "پروژه‌ها",
+  tasks: "وظایف",
+  dashboard: "داشبورد",
+  management: "مدیریت سامانه",
+  system: "مدیریت سامانه",
+};
 export default function GrantSwitches({
   items,
   defaultValues,
@@ -20,15 +31,14 @@ export default function GrantSwitches({
   const clean = normalize(query);
   for (const item of items) {
     const parts = item.label.split(/\s+\/\s+/);
-    const group =
-      item.value === "system.admin"
-        ? "مدیریت سامانه"
-        : parts.length > 1
-          ? parts.shift()!
-          : "سایر مجوزها";
+    const group = item.operations
+      ? "مجوزهای ترکیبی"
+      : parts.length > 1
+        ? parts.shift()!
+        : (categories[item.value.split(".")[0]] ?? "سایر مجوزها");
     if (
       (only && !chosen.has(item.value)) ||
-      !normalize(item.label + " " + item.value).includes(clean)
+      !normalize(group + " " + item.label + " " + item.value).includes(clean)
     )
       continue;
     if (!groups.has(group)) groups.set(group, []);
@@ -103,16 +113,22 @@ export default function GrantSwitches({
             </summary>
             <div>
               {opts.map((o) => (
-                <label key={o.value}>
-                  <span>{o.label}</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={chosen.has(o.value)}
-                    disabled={disabled}
-                    onChange={(e) => flip(o.value, e.target.checked)}
+                <div key={o.value} className="flex items-center gap-1">
+                  <PermissionHelp
+                    label={o.label}
+                    text={permissionHelp(o.value, o.label, o.operations)}
                   />
-                </label>
+                  <label className="min-w-0 flex-1">
+                    <span>{o.label}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={chosen.has(o.value)}
+                      disabled={disabled}
+                      onChange={(e) => flip(o.value, e.target.checked)}
+                    />
+                  </label>
+                </div>
               ))}
             </div>
           </details>

@@ -1,6 +1,7 @@
 export interface User {
   contextRequired?: boolean;
   assignable?: boolean;
+  inChart?: boolean;
   companyPermissions?: Record<string, string[]>;
   managedCompanies?: string[];
   companies?: string[];

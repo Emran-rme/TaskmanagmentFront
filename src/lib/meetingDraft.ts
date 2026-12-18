@@ -1,4 +1,4 @@
-import type { Row, Draft } from "../pages/meetings/model";
+import type { Row, Draft, Item } from "../pages/meetings/model";
 export function newMeeting(
   company: string,
   ownerId: number,
@@ -32,12 +32,16 @@ export function newMeeting(
   };
 }
 
+export function presenterIds(item: Pick<Item, "presenter" | "presenters">): number[] {
+  return item.presenters ?? (item.presenter ? [item.presenter] : []);
+}
+
 export function attendeeIds(draft: Draft) {
   const ids = [
     ...draft.members,
     draft.secretary,
     draft.observer,
-    ...draft.agenda.map((a) => a.presenter),
+    ...draft.agenda.flatMap(presenterIds),
   ];
   return [
     ...new Set(

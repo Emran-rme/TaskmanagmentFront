@@ -26,6 +26,7 @@ export default function Organization() {
   const selected = projects.find((p) => p.id === projectId) || projects[0];
   const members = w.users.filter(
     (u) =>
+      u.inChart === true &&
       (!company || u.companies?.includes(company)) && u.name.includes(search),
   );
   function nodes(parent?: string | null) {
@@ -70,7 +71,7 @@ export default function Organization() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy dark:text-white">
-            هولدینگ و شرکت‌های تابعه
+            چارت سازمانی
           </h1>
         </div>
         {actor?.role === "Admin" && (

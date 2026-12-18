@@ -4,11 +4,12 @@ export type Item = {
   id: string;
   title: string;
   presenter: number | null;
+  presenters?: number[] | null;
   minutes: number | null;
 };
 export type Draft = {
   observer?: number | null;
-  guests?: { name: string; mobile: string }[];
+  guests?: { name: string; mobile: string; email: string }[];
   title: string;
   description: string;
   startDay?: string | null;
@@ -35,7 +36,24 @@ export type Minute = {
   summary: string;
   decisions: Decision[];
 };
+export type Invitation = {
+  id: string;
+  memberId?: number;
+  guestNumber?: number;
+  createdAt: string;
+  expires: string;
+  emailNoticeId?: string;
+  smsNoticeId?: string;
+  emailAt?: string;
+  smsAt?: string;
+  emailSent: boolean;
+  smsSent: boolean;
+  acceptedAt?: string;
+  revokedAt?: string;
+};
+
 export type Row = {
+  invitations?: Invitation[];
   id: string;
   ownerId: number;
   revision: number;

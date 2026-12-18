@@ -1,3 +1,4 @@
+import { presenterIds } from "../../lib/meetingDraft";
 import { CalendarDays, Eye, MapPin, UserRound, Video } from "lucide-react";
 import { fa, jalali } from "../../lib/jalali";
 import {
@@ -152,13 +153,16 @@ export function MeetingRecord({
       </div>
       {agendaOf(draft).map((a, i) => {
         const text = minutes.find((x) => x.agendaId === a.id);
+        const speakers = presenterIds(a).map(name);
         return (
           <article className="record-item" key={a.id}>
             <h3>
               <span>{fa(i + 1)}</span> {a.title}
             </h3>
             <small>
-              {a.presenter && "ارائه‌دهنده " + name(a.presenter)}{" "}
+              {speakers.length > 0 && (
+                <>{speakers.length === 1 ? "ارائه‌دهنده" : "ارائه‌دهندگان"} {speakers.join("، ")}</>
+              )}{" "}
               {a.minutes && " · " + a.minutes + " دقیقه"}
             </small>
             {text?.summary && <p>{text.summary}</p>}
@@ -215,6 +219,65 @@ export function MeetingRecord({
           </article>
         );
       })}
+      {!!m.invitations?.length && (
+        <details className="my-4 rounded-xl border border-line p-3 print:hidden">
+          <summary className="cursor-pointer font-bold">
+            تاریخچه دعوت‌ها ·{" "}
+            {fa(
+              m.invitations.filter((i) => i.acceptedAt && !i.revokedAt).length,
+            )}{" "}
+            پذیرش
+          </summary>
+          <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
+            {m.invitations.map((i) => {
+              const time = (value: string) =>
+                stamp(/[Z+]|-\d\d:\d\d$/.test(value) ? value : value + "Z");
+              const status = (id?: string, at?: string, sent?: boolean) =>
+                !id
+                  ? "غیرفعال"
+                  : at
+                    ? (sent ? "ارسال شد" : "ناموفق") + " · " + time(at)
+                    : i.revokedAt
+                      ? "لغو شد"
+                      : Date.parse(i.expires + "Z") < Date.now()
+                        ? "منقضی"
+                        : "در صف";
+              return (
+                <article className="py-3 text-xs leading-6" key={i.id}>
+                  <div className="flex flex-wrap justify-between gap-2 font-semibold">
+                    <span>
+                      {i.memberId
+                        ? name(i.memberId)
+                        : "مهمان بیرونی " + fa(i.guestNumber ?? 0)}
+                    </span>
+                    <span>دعوت · {time(i.createdAt)}</span>
+                  </div>
+                  <p>
+                    ایمیل · {status(i.emailNoticeId, i.emailAt, i.emailSent)}
+                  </p>
+                  <p>پیامک · {status(i.smsNoticeId, i.smsAt, i.smsSent)}</p>
+                  {i.acceptedAt && (
+                    <p className="text-emerald-700 dark:text-emerald-300">
+                      پذیرفت · {time(i.acceptedAt)}
+                    </p>
+                  )}
+                  {i.revokedAt ? (
+                    <p>لغو دعوت · {time(i.revokedAt)}</p>
+                  ) : (
+                    !i.acceptedAt && (
+                      <p>
+                        {Date.parse(i.expires + "Z") < Date.now()
+                          ? "مهلت پایان یافت"
+                          : "هنوز نپذیرفته است"}
+                      </p>
+                    )
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </details>
+      )}
       <small className="record-id">
         شناسه جلسه <bdi>{m.id}</bdi>
       </small>

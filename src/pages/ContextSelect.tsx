@@ -40,7 +40,7 @@ export default function ContextSelect() {
       <ErrorBox message="نقشی برای این حساب تعریف نشده است؛ با مدیر سامانه تماس بگیرید." />
     );
   const role =
-    data.roles.find((r: any) => (r.id || "legacy") === selected) ||
+    data.roles.find((r: any) => (r.positionId || r.id || "legacy") === selected) ||
     data.roles[0];
   const selectedCompany = activeCompany(role, company);
   return (
@@ -51,7 +51,7 @@ export default function ContextSelect() {
           مرحله {step === 2 ? "دوم" : "سوم"} از سه
         </p>
         <h1 className="mb-6 text-xl font-bold">
-          {step === 2 ? "نقش فعال را انتخاب کنید" : "شرکت / سازمان فعال"}
+          {step === 2 ? "جایگاه فعال را انتخاب کنید" : "شرکت / سازمان فعال"}
         </h1>
         <form
           className="space-y-5"
@@ -67,6 +67,7 @@ export default function ContextSelect() {
                 url: "auth/context",
                 body: {
                   roleId: role.id,
+                  positionId: role.positionId,
                   company: selectedCompany,
                 },
               }).unwrap();
@@ -79,25 +80,25 @@ export default function ContextSelect() {
           }}
         >
           {step === 2 ? (
-            <Field label="نقش‌های مجاز این حساب">
+            <Field label="جایگاه‌های من">
               <select
                 className={input}
-                value={role.id || "legacy"}
+                value={role.positionId || role.id || "legacy"}
                 onChange={(e) => {
                   setSelected(e.target.value);
                   setCompany("");
                 }}
               >
                 {data.roles.map((r: any) => (
-                  <option key={r.id || "legacy"} value={r.id || "legacy"}>
-                    {r.name}
+                  <option key={r.positionId || r.id || "legacy"} value={r.positionId || r.id || "legacy"}>
+                    {[r.name, r.unitName, r.companies.length === 1 ? r.companies[0] : null].filter(Boolean).join(" · ")}
                   </option>
                 ))}
               </select>
             </Field>
           ) : (
             <OrganizationTreeSelect
-              key={role.id || "legacy"}
+              key={role.positionId || role.id || "legacy"}
               label="شرکت / سازمان"
               name="company"
               disabled={isLoading}
@@ -164,7 +165,7 @@ export default function ContextSelect() {
               onClick={() => setStep(2)}
               className="text-sm text-brand"
             >
-              بازگشت به انتخاب نقش
+              بازگشت به انتخاب جایگاه
             </button>
           )}
         </form>
